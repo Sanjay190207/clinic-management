@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
+import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h } from '../../utils/dateUtils';
 import {
   FaCalendarDay,
   FaUserCheck,
@@ -32,7 +37,7 @@ const DoctorTodaySchedule = () => {
         setAppointments(res.data.data.todayAppointments || []);
         setTodayDate(res.data.data.todayDate);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to fetch today’s schedule.');
     } finally {
       setLoading(false);
@@ -82,62 +87,50 @@ const DoctorTodaySchedule = () => {
 
   return (
     <div>
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '2rem',
-        gap: '1rem',
-      }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Today's Patient Schedule</h1>
-          <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-            Live clinical patient queue for today: <strong>{todayDate}</strong>
-          </p>
-        </div>
-
-        {/* Status filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <FaFilter color="#94a3b8" />
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="form-select"
-            style={{ width: 'auto', padding: '0.5rem 1rem' }}
-          >
-            <option value="">All Statuses ({appointments.length})</option>
-            <option value="Booked">Booked</option>
-            <option value="Checked In">Checked In</option>
-            <option value="Completed">Completed</option>
-            <option value="No Show">No Show</option>
-          </select>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Daily Queue"
+        title="Today's Patient Schedule"
+        subtitle={`Active consultation queue for ${formatReadableDate(todayDate)}`}
+        actions={
+          <div className="input-with-icon" style={{ minWidth: '210px' }}>
+            <FaFilter className="input-icon-left" aria-hidden="true" />
+            <select
+              aria-label="Filter today's schedule by status"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="form-select"
+            >
+              <option value="">All Statuses ({appointments.length})</option>
+              <option value="Booked">Booked</option>
+              <option value="Checked In">Checked In</option>
+              <option value="Completed">Completed</option>
+              <option value="No Show">No Show</option>
+            </select>
+          </div>
+        }
+      />
 
       {actionSuccess && (
-        <div className="alert alert-success">
-          <FaCheckCircle size={16} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-          Loading schedule...
-        </div>
+        <LoadingState message="Loading today's patient queue..." />
       ) : filtered.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3.5rem 1.5rem' }}>
-          <FaCalendarDay size={40} color="#94a3b8" style={{ marginBottom: '1rem' }} />
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>No Patients in this View</h3>
-          <p style={{ color: '#64748b' }}>No appointments match your filter selection for today.</p>
-        </div>
+        <EmptyState
+          icon={<FaCalendarDay size={24} />}
+          title="No Patients in Queue"
+          description="No appointments match the selected filter for today."
+        />
       ) : (
         <div className="card">
           <div className="table-responsive">
@@ -157,13 +150,13 @@ const DoctorTodaySchedule = () => {
                 {filtered.map((apt) => (
                   <tr key={apt._id}>
                     <td style={{ fontWeight: '700', color: '#0f172a' }}>
-                      {apt.startTime} – {apt.endTime}
+                      {formatTime12h(apt.startTime)} – {formatTime12h(apt.endTime)}
                     </td>
                     <td style={{ fontWeight: '600' }}>{apt.patientId?.name}</td>
                     <td>{apt.patientId?.phone || '-'}</td>
                     <td>{apt.reasonForVisit}</td>
                     <td><StatusBadge status={apt.status} /></td>
-                    <td style={{ maxWidth: '200px', fontSize: '0.8125rem', color: '#475569' }}>
+                    <td style={{ maxWidth: '220px', fontSize: '0.8125rem', color: '#475569' }}>
                       {apt.notes ? apt.notes.slice(0, 50) + (apt.notes.length > 50 ? '...' : '') : '-'}
                     </td>
                     <td>
@@ -173,9 +166,8 @@ const DoctorTodaySchedule = () => {
                             type="button"
                             onClick={() => openModal(apt, 'Checked In')}
                             className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                           >
-                            <FaUserCheck color="#0d9488" />
+                            <FaUserCheck color="#0d9488" aria-hidden="true" />
                             <span>Check In</span>
                           </button>
                         )}
@@ -184,9 +176,8 @@ const DoctorTodaySchedule = () => {
                             type="button"
                             onClick={() => openModal(apt, 'Completed')}
                             className="btn btn-primary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                           >
-                            <FaCheckCircle />
+                            <FaCheckCircle aria-hidden="true" />
                             <span>Complete</span>
                           </button>
                         )}
@@ -195,9 +186,8 @@ const DoctorTodaySchedule = () => {
                             type="button"
                             onClick={() => openModal(apt, 'No Show')}
                             className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', color: '#64748b' }}
                           >
-                            <FaUserSlash />
+                            <FaUserSlash aria-hidden="true" />
                             <span>No Show</span>
                           </button>
                         )}
@@ -206,9 +196,8 @@ const DoctorTodaySchedule = () => {
                             type="button"
                             onClick={() => openModal(apt, 'Completed')}
                             className="btn btn-outline btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                           >
-                            <FaNotesMedical />
+                            <FaNotesMedical aria-hidden="true" />
                             <span>Edit Notes</span>
                           </button>
                         )}
@@ -223,28 +212,33 @@ const DoctorTodaySchedule = () => {
       )}
 
       {/* Modal */}
-      {selectedApt && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>
-              Update Consultation: <span style={{ color: '#0d9488' }}>{targetStatus}</span>
-            </h3>
-            <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '1.25rem' }}>
-              Patient: <strong>{selectedApt.patientId?.name}</strong> &bull; Slot: {selectedApt.startTime}
-            </p>
-
+      <Modal
+        isOpen={Boolean(selectedApt)}
+        onClose={() => !submitting && setSelectedApt(null)}
+        title={`Update Consultation: ${targetStatus}`}
+        subtitle={
+          selectedApt
+            ? `Patient: ${selectedApt.patientId?.name} • Slot: ${formatTime12h(selectedApt.startTime)}`
+            : ''
+        }
+      >
+        {selectedApt && (
+          <>
             {modalError && (
-              <div className="alert alert-danger" style={{ fontSize: '0.8125rem', marginBottom: '1rem' }}>
-                {modalError}
+              <div className="alert alert-danger" role="alert">
+                <span>{modalError}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label className="form-label">Consultation Notes & Clinical Advice</label>
+                <label htmlFor="today-notes" className="form-label">
+                  Consultation Notes &amp; Clinical Advice
+                </label>
                 <textarea
+                  id="today-notes"
                   rows={4}
-                  placeholder="Record patient diagnosis, prescribed medications, recommended tests..."
+                  placeholder="Record patient findings, guidance, or follow-up recommendations..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="form-textarea"
@@ -269,12 +263,11 @@ const DoctorTodaySchedule = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 };
 
 export default DoctorTodaySchedule;
-

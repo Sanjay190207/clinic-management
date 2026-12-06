@@ -1,14 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
+import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h, isCancellationEligible } from '../../utils/dateUtils';
 import {
   FaCalendarCheck,
   FaTimes,
   FaExclamationTriangle,
   FaCheckCircle,
   FaCalendarPlus,
-  FaUserMd,
+  FaReceipt,
 } from 'react-icons/fa';
 
 const MyAppointments = () => {
@@ -30,7 +35,7 @@ const MyAppointments = () => {
       if (res.data.success) {
         setAppointments(res.data.appointments);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to fetch upcoming appointments.');
     } finally {
       setLoading(false);
@@ -54,7 +59,9 @@ const MyAppointments = () => {
       });
 
       if (res.data.success) {
-        setActionSuccess(`Appointment ${cancellingAppt.appointmentReference} has been cancelled successfully.`);
+        setActionSuccess(
+          `Appointment ${cancellingAppt.appointmentReference} was cancelled and the time slot has been released.`
+        );
         setCancellingAppt(null);
         setCancelReason('');
         fetchAppointments();
@@ -68,194 +75,202 @@ const MyAppointments = () => {
 
   return (
     <div>
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '2rem',
-        gap: '1rem',
-      }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>My Scheduled Appointments</h1>
-          <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-            Review your active upcoming clinic consultations and manage booking cancellations
-          </p>
-        </div>
-
-        <Link to="/patient/doctors" className="btn btn-primary">
-          <FaCalendarPlus />
-          <span>Book New Appointment</span>
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Active Schedule"
+        title="My Upcoming Appointments"
+        subtitle="View confirmed clinic visits, print your reference receipt, or cancel eligible bookings."
+        actions={
+          <Link to="/patient/doctors" className="btn btn-primary">
+            <FaCalendarPlus aria-hidden="true" />
+            <span>Book New Appointment</span>
+          </Link>
+        }
+      />
 
       {actionSuccess && (
-        <div className="alert alert-success" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <FaCheckCircle size={18} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={18} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-          Loading your appointments...
-        </div>
+        <LoadingState message="Loading your upcoming appointments..." />
       ) : appointments.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3.5rem 1.5rem' }}>
-          <FaCalendarCheck size={40} color="#94a3b8" style={{ marginBottom: '1rem' }} />
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>No Upcoming Appointments</h3>
-          <p style={{ color: '#64748b', marginBottom: '1.5rem', maxWidth: '440px', margin: '0 auto 1.5rem' }}>
-            You do not have any active upcoming doctor appointments scheduled. Check our directory to book a visit.
-          </p>
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
-            <Link to="/patient/doctors" className="btn btn-primary">
-              Browse Doctors
-            </Link>
-            <Link to="/patient/history" className="btn btn-secondary">
-              View Past History
-            </Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={<FaCalendarCheck size={24} />}
+          title="No Upcoming Appointments"
+          description="You have no active visits scheduled right now. Browse doctors to book an appointment or check your past visit history."
+          action={
+            <>
+              <Link to="/patient/doctors" className="btn btn-primary">
+                Browse Doctors
+              </Link>
+              <Link to="/patient/history" className="btn btn-secondary">
+                View Past History
+              </Link>
+            </>
+          }
+        />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {appointments.map((apt) => (
-            <div key={apt._id} className="card" style={{ padding: '1.5rem' }}>
-              <div style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '1rem',
-                borderBottom: '1px solid #f1f5f9',
-                paddingBottom: '1rem',
-                marginBottom: '1rem',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <span style={{ fontSize: '0.875rem', color: '#64748b' }}>Ref:</span>
-                  <span style={{ fontSize: '1.125rem', fontWeight: '800', color: '#0f172a' }}>
-                    {apt.appointmentReference}
-                  </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
+          {appointments.map((apt) => {
+            const { eligible } = isCancellationEligible(apt.appointmentDate, apt.startTime, 2);
+
+            return (
+              <div key={apt._id} className="card" style={{ padding: '1.35rem 1.5rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    borderBottom: '1px solid #f1f5f9',
+                    paddingBottom: '0.875rem',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.8125rem', color: '#64748b' }}>Reference:</span>
+                    <span style={{ fontSize: '1.0625rem', fontWeight: '800', color: '#0f172a' }}>
+                      {apt.appointmentReference}
+                    </span>
+                    {apt.status === 'Booked' && (
+                      <span
+                        style={{
+                          fontSize: '0.75rem',
+                          fontWeight: '600',
+                          color: eligible ? '#0f766e' : '#92400e',
+                          backgroundColor: eligible ? '#f0fdfa' : '#fffbeb',
+                          border: `1px solid ${eligible ? '#ccfbf1' : '#fde68a'}`,
+                          padding: '2px 8px',
+                          borderRadius: '9999px',
+                        }}
+                      >
+                        {eligible ? 'Cancellation Eligible' : 'Within 2h Cutoff'}
+                      </span>
+                    )}
+                  </div>
+                  <StatusBadge status={apt.status} />
                 </div>
-                <StatusBadge status={apt.status} />
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
+                    gap: '1.125rem',
+                    alignItems: 'center',
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Physician</span>
+                    <div style={{ fontSize: '1rem', fontWeight: '700', color: '#0f172a' }}>
+                      {apt.doctorId?.userId?.name || 'Assigned Doctor'}
+                    </div>
+                    <span style={{ fontSize: '0.8125rem', color: '#0f766e', fontWeight: '600' }}>
+                      {apt.doctorId?.departmentId?.name}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Scheduled Slot</span>
+                    <div style={{ fontSize: '1rem', fontWeight: '700', color: '#0f172a' }}>
+                      {formatReadableDate(apt.appointmentDate)}
+                    </div>
+                    <span style={{ fontSize: '0.875rem', color: '#334155' }}>
+                      {formatTime12h(apt.startTime)} – {formatTime12h(apt.endTime)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Visit Reason</span>
+                    <div style={{ fontSize: '0.875rem', color: '#334155' }}>
+                      {apt.reasonForVisit || 'General Consultation'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Fee</span>
+                    <div style={{ fontSize: '1.125rem', fontWeight: '700', color: '#0f172a' }} className="tabular-nums">
+                      ${apt.consultationFee}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <Link to={`/patient/confirmation/${apt._id}`} className="btn btn-secondary btn-sm">
+                      <FaReceipt aria-hidden="true" />
+                      <span>Receipt</span>
+                    </Link>
+                    {apt.status === 'Booked' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCancellingAppt(apt);
+                          setCancelError('');
+                          setCancelReason('');
+                        }}
+                        className="btn btn-danger-outline btn-sm"
+                      >
+                        <FaTimes aria-hidden="true" />
+                        <span>Cancel</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '1.25rem',
-                alignItems: 'center',
-              }}>
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Physician</span>
-                  <div style={{ fontSize: '1rem', fontWeight: '700', color: '#0f172a' }}>
-                    {apt.doctorId?.userId?.name || 'Assigned Doctor'}
-                  </div>
-                  <span style={{ fontSize: '0.8125rem', color: '#0d9488', fontWeight: '600' }}>
-                    {apt.doctorId?.departmentId?.name}
-                  </span>
-                </div>
-
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Scheduled Slot</span>
-                  <div style={{ fontSize: '1rem', fontWeight: '700', color: '#0f172a' }}>
-                    {apt.appointmentDate}
-                  </div>
-                  <span style={{ fontSize: '0.875rem', color: '#475569' }}>
-                    {apt.startTime} – {apt.endTime}
-                  </span>
-                </div>
-
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Visit Reason</span>
-                  <div style={{ fontSize: '0.875rem', color: '#334155' }}>
-                    {apt.reasonForVisit || 'General Consultation'}
-                  </div>
-                </div>
-
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Consultation Fee</span>
-                  <div style={{ fontSize: '1.125rem', fontWeight: '700', color: '#0f172a' }}>
-                    ${apt.consultationFee}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                  {apt.status === 'Booked' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCancellingAppt(apt);
-                        setCancelError('');
-                        setCancelReason('');
-                      }}
-                      className="btn btn-secondary btn-sm"
-                      style={{ color: '#dc2626', borderColor: '#fecaca' }}
-                    >
-                      <FaTimes />
-                      <span>Cancel</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* Cancellation Modal Dialog */}
-      {cancellingAppt && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                backgroundColor: '#fee2e2',
-                color: '#dc2626',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-                <FaExclamationTriangle size={18} />
-              </div>
-              <h3 style={{ fontSize: '1.25rem', color: '#0f172a' }}>Cancel Appointment</h3>
-            </div>
-
-            <p style={{ fontSize: '0.875rem', color: '#475569', marginBottom: '1rem', lineHeight: '1.5' }}>
-              Are you sure you want to cancel appointment <strong>{cancellingAppt.appointmentReference}</strong> with {cancellingAppt.doctorId?.userId?.name} on {cancellingAppt.appointmentDate} at {cancellingAppt.startTime}?
+      <Modal
+        isOpen={Boolean(cancellingAppt)}
+        onClose={() => !cancelSubmitting && setCancellingAppt(null)}
+        title="Cancel Appointment"
+        subtitle={
+          cancellingAppt
+            ? `Ref ${cancellingAppt.appointmentReference} • ${cancellingAppt.doctorId?.userId?.name}`
+            : ''
+        }
+      >
+        {cancellingAppt && (
+          <>
+            <p style={{ fontSize: '0.9rem', color: '#334155', marginBottom: '1rem', lineHeight: '1.55' }}>
+              Are you sure you want to cancel your visit scheduled for{' '}
+              <strong>{formatReadableDate(cancellingAppt.appointmentDate)}</strong> at{' '}
+              <strong>{formatTime12h(cancellingAppt.startTime)}</strong>?
             </p>
 
-            <div style={{
-              backgroundColor: '#fffbeb',
-              border: '1px solid #fde68a',
-              borderRadius: '8px',
-              padding: '0.75rem',
-              fontSize: '0.8125rem',
-              color: '#92400e',
-              marginBottom: '1.25rem',
-            }}>
-              <strong>Cancellation Policy:</strong> Cancellations must be made at least 2 hours prior to scheduled appointment time.
+            <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
+              <FaExclamationTriangle size={16} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
+              <span>
+                <strong>Cancellation Cutoff:</strong> Online cancellations must be submitted at least 2 hours before the scheduled appointment time.
+              </span>
             </div>
 
             {cancelError && (
-              <div className="alert alert-danger" style={{ marginBottom: '1rem', fontSize: '0.8125rem' }}>
-                {cancelError}
+              <div className="alert alert-danger" role="alert">
+                <span>{cancelError}</span>
               </div>
             )}
 
             <form onSubmit={handleCancelSubmit}>
               <div className="form-group">
-                <label className="form-label">Reason for cancellation (optional)</label>
+                <label htmlFor="cancel-reason" className="form-label">
+                  Reason for Cancellation (Optional)
+                </label>
                 <textarea
+                  id="cancel-reason"
                   rows={2}
-                  placeholder="e.g. Schedule conflict, feeling better..."
+                  placeholder="e.g. Schedule conflict, rescheduling to next week..."
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   className="form-textarea"
@@ -280,12 +295,11 @@ const MyAppointments = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 };
 
 export default MyAppointments;
-

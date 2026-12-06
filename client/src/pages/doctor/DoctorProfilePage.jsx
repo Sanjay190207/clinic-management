@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
 import {
-  FaUserMd,
-  FaPhone,
-  FaEnvelope,
-  FaGraduationCap,
-  FaBriefcase,
   FaCheckCircle,
   FaSave,
   FaExclamationCircle,
 } from 'react-icons/fa';
 
+const DEFAULT_DOCTOR_IMG =
+  'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80';
+
 const DoctorProfilePage = () => {
-  const { user } = useAuth();
   const [doctor, setDoctor] = useState(null);
   const [formData, setFormData] = useState({
     phone: '',
@@ -42,7 +40,7 @@ const DoctorProfilePage = () => {
             profileImage: doc.profileImage || '',
           });
         }
-      } catch (err) {
+      } catch {
         setError('Failed to fetch doctor profile.');
       } finally {
         setLoading(false);
@@ -81,78 +79,74 @@ const DoctorProfilePage = () => {
   };
 
   if (loading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-        Loading physician profile...
-      </div>
-    );
+    return <LoadingState message="Loading physician profile..." />;
   }
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Physician Profile</h1>
-        <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-          Manage your clinical biography, credentials, and outpatient presentation
-        </p>
-      </div>
+    <div style={{ maxWidth: '760px', margin: '0 auto' }}>
+      <PageHeader
+        eyebrow="Physician Settings"
+        title="Doctor Profile"
+        subtitle="Manage your clinical biography, degrees, experience, and outpatient contact details."
+      />
 
       {message && (
-        <div className="alert alert-success" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <FaCheckCircle size={18} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={18} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <FaExclamationCircle size={18} />
+        <div className="alert alert-danger" role="alert">
+          <FaExclamationCircle size={18} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       <div className="card" style={{ padding: '2rem' }}>
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap' }}>
             <img
-              src={formData.profileImage || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80'}
+              src={formData.profileImage || DEFAULT_DOCTOR_IMG}
               alt={doctor?.userId?.name}
               style={{
-                width: '90px',
-                height: '90px',
-                borderRadius: '16px',
+                width: '84px',
+                height: '84px',
+                borderRadius: '14px',
                 objectFit: 'cover',
                 border: '2px solid #0d9488',
               }}
             />
             <div>
-              <h2 style={{ fontSize: '1.25rem', color: '#0f172a', marginBottom: '0.25rem' }}>
+              <h2 style={{ fontSize: '1.25rem', color: '#0f172a', marginBottom: '0.2rem' }}>
                 {doctor?.userId?.name}
               </h2>
-              <div style={{ fontSize: '0.875rem', color: '#0d9488', fontWeight: '600', marginBottom: '0.25rem' }}>
+              <div style={{ fontSize: '0.875rem', color: '#0f766e', fontWeight: '600', marginBottom: '0.2rem' }}>
                 {doctor?.departmentId?.name} Department
               </div>
               <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
-                Consultation Fee: <strong>${doctor?.consultationFee}</strong> (Configured by Clinic Admin)
+                Consultation Fee: <strong>${doctor?.consultationFee}</strong> (Managed by Clinic Admin)
               </div>
             </div>
           </div>
 
           <div className="grid-2" style={{ gap: '1rem' }}>
             <div className="form-group">
-              <label className="form-label">Email Address (Read-only)</label>
+              <label htmlFor="doc-prof-email" className="form-label">Email Address (Read-only)</label>
               <input
+                id="doc-prof-email"
                 type="email"
                 value={doctor?.userId?.email || ''}
                 disabled
                 className="form-input"
-                style={{ backgroundColor: '#f1f5f9', color: '#64748b' }}
               />
             </div>
 
             <div className="form-group">
-              <label className="form-label">Contact Phone</label>
+              <label htmlFor="doc-prof-phone" className="form-label">Contact Phone</label>
               <input
+                id="doc-prof-phone"
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -164,8 +158,9 @@ const DoctorProfilePage = () => {
 
           <div className="grid-2" style={{ gap: '1rem' }}>
             <div className="form-group">
-              <label className="form-label">Qualifications & Degrees</label>
+              <label htmlFor="doc-prof-qual" className="form-label">Qualifications &amp; Degrees</label>
               <input
+                id="doc-prof-qual"
                 type="text"
                 value={formData.qualification}
                 onChange={(e) => setFormData({ ...formData, qualification: e.target.value })}
@@ -175,8 +170,9 @@ const DoctorProfilePage = () => {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Years of Experience</label>
+              <label htmlFor="doc-prof-exp" className="form-label">Years of Experience</label>
               <input
+                id="doc-prof-exp"
                 type="number"
                 min={0}
                 value={formData.experience}
@@ -188,8 +184,9 @@ const DoctorProfilePage = () => {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Profile Image URL</label>
+            <label htmlFor="doc-prof-img" className="form-label">Profile Image URL</label>
             <input
+              id="doc-prof-img"
               type="url"
               placeholder="https://..."
               value={formData.profileImage}
@@ -199,8 +196,9 @@ const DoctorProfilePage = () => {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Biography & Clinical Description</label>
+            <label htmlFor="doc-prof-desc" className="form-label">Biography &amp; Clinical Description</label>
             <textarea
+              id="doc-prof-desc"
               rows={4}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -212,10 +210,10 @@ const DoctorProfilePage = () => {
           <button
             type="submit"
             disabled={saving}
-            className="btn btn-primary"
-            style={{ width: '100%', padding: '0.75rem' }}
+            className="btn btn-primary btn-lg"
+            style={{ width: '100%' }}
           >
-            <FaSave />
+            <FaSave aria-hidden="true" />
             <span>{saving ? 'Updating Profile...' : 'Save Profile Changes'}</span>
           </button>
         </form>
@@ -225,4 +223,3 @@ const DoctorProfilePage = () => {
 };
 
 export default DoctorProfilePage;
-

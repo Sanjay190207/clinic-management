@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import StatCard from '../../components/common/StatCard';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
+import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h } from '../../utils/dateUtils';
 import {
   FaUserMd,
   FaCalendarDay,
@@ -10,9 +16,10 @@ import {
   FaClock,
   FaUserCheck,
   FaUserSlash,
-  FaNotesMedical,
-  FaExclamationCircle,
 } from 'react-icons/fa';
+
+const DEFAULT_DOCTOR_IMG =
+  'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80';
 
 const DoctorDashboard = () => {
   const [data, setData] = useState(null);
@@ -65,7 +72,7 @@ const DoctorDashboard = () => {
       });
 
       if (res.data.success) {
-        setActionSuccess(`Appointment ${updatingApt.appointmentReference} status updated to ${nextStatus}.`);
+        setActionSuccess(`Appointment ${updatingApt.appointmentReference} updated to ${nextStatus}.`);
         setUpdatingApt(null);
         fetchDoctorDashboard();
       }
@@ -77,11 +84,7 @@ const DoctorDashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-        Loading physician dashboard...
-      </div>
-    );
+    return <LoadingState message="Loading physician portal..." />;
   }
 
   const doctor = data?.doctor;
@@ -91,155 +94,69 @@ const DoctorDashboard = () => {
 
   return (
     <div>
-      {/* Welcome Banner */}
-      <div style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '16px',
-        padding: '2rem',
-        border: '1px solid #e2e8f0',
-        marginBottom: '2rem',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '1.5rem',
-      }}>
-        <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center' }}>
-          <img
-            src={doctor?.profileImage || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80'}
-            alt={doctor?.userId?.name}
-            style={{ width: '70px', height: '70px', borderRadius: '16px', objectFit: 'cover', border: '2px solid #0d9488' }}
-          />
-          <div>
-            <span style={{ fontSize: '0.8125rem', color: '#0d9488', fontWeight: '700', textTransform: 'uppercase' }}>
-              Physician Portal &bull; {doctor?.departmentId?.name}
-            </span>
-            <h1 style={{ fontSize: '1.75rem', color: '#0f172a', margin: '2px 0 6px' }}>
-              {doctor?.userId?.name}
-            </h1>
-            <p style={{ color: '#64748b', fontSize: '0.875rem' }}>
-              {doctor?.qualification} &bull; {doctor?.experience} yrs exp &bull; Consultation Fee: ${doctor?.consultationFee}
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link to="/doctor/today" className="btn btn-primary">
-            <FaCalendarDay />
-            <span>Today's Queue ({todayAppointments.length})</span>
-          </Link>
-          <Link to="/doctor/weekly" className="btn btn-secondary">
-            <FaCalendarWeek />
-            <span>Weekly Schedule</span>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow={`Physician Portal • ${doctor?.departmentId?.name || 'Specialty'}`}
+        title={doctor?.userId?.name || 'Physician Dashboard'}
+        subtitle={`${doctor?.qualification || ''} • ${doctor?.experience || 0} yrs exp • Fee: $${doctor?.consultationFee || 0}`}
+        actions={
+          <>
+            <Link to="/doctor/today" className="btn btn-primary">
+              <FaCalendarDay aria-hidden="true" />
+              <span>Today&apos;s Queue ({todayAppointments.length})</span>
+            </Link>
+            <Link to="/doctor/weekly" className="btn btn-secondary">
+              <FaCalendarWeek aria-hidden="true" />
+              <span>Weekly Schedule</span>
+            </Link>
+          </>
+        }
+      />
 
       {actionSuccess && (
-        <div className="alert alert-success" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <FaCheckCircle size={18} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={18} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <span>{error}</span>
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="grid-4" style={{ marginBottom: '2rem' }}>
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#f0fdfa',
-            color: '#0d9488',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaCalendarDay size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.today}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Today's Patients</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#e0f2fe',
-            color: '#0284c7',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaClock size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.pending}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Pending / In-Queue</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#dcfce7',
-            color: '#16a34a',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaCheckCircle size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.completed}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Completed Consultations</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#f1f5f9',
-            color: '#475569',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaUserMd size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.total}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Lifetime Appointments</div>
-          </div>
-        </div>
+      {/* Doctor Identity Strip + Stats */}
+      <div className="grid-4" style={{ marginBottom: '1.75rem' }}>
+        <StatCard icon={<FaCalendarDay size={20} />} value={stats.today} label="Today's Patients" tone="teal" />
+        <StatCard icon={<FaClock size={20} />} value={stats.pending} label="Pending / In-Queue" tone="sky" />
+        <StatCard icon={<FaCheckCircle size={20} />} value={stats.completed} label="Completed Visits" tone="green" />
+        <StatCard icon={<FaUserMd size={20} />} value={stats.total} label="Lifetime Appointments" tone="slate" />
       </div>
 
       {/* Today's Schedule Table */}
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.25rem',
-        }}>
-          <div>
-            <h3 style={{ fontSize: '1.25rem' }}>Today's Scheduled Consultations</h3>
-            <p style={{ fontSize: '0.8125rem', color: '#64748b' }}>
-              Date: <strong>{data?.todayDate}</strong> &bull; Update status as patients arrive and consultations finish
-            </p>
+      <div className="card" style={{ marginBottom: '1.75rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            marginBottom: '1.25rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+            <img
+              src={doctor?.profileImage || DEFAULT_DOCTOR_IMG}
+              alt={doctor?.userId?.name}
+              style={{ width: '44px', height: '44px', borderRadius: '10px', objectFit: 'cover', border: '1px solid #e2e8f0' }}
+            />
+            <div>
+              <h2 style={{ fontSize: '1.1875rem' }}>Today&apos;s Scheduled Consultations</h2>
+              <p style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                {formatReadableDate(data?.todayDate)} &bull; Check in patients and record consultation notes
+              </p>
+            </div>
           </div>
           <Link to="/doctor/today" className="btn btn-outline btn-sm">
             Full Patient Queue
@@ -247,9 +164,11 @@ const DoctorDashboard = () => {
         </div>
 
         {todayAppointments.length === 0 ? (
-          <p style={{ color: '#64748b', textAlign: 'center', padding: '2rem 0', fontSize: '0.875rem' }}>
-            No patient appointments scheduled for today.
-          </p>
+          <EmptyState
+            icon={<FaCalendarDay size={22} />}
+            title="No Patients Scheduled Today"
+            description="You have no outpatient consultations booked for today."
+          />
         ) : (
           <div className="table-responsive">
             <table className="data-table">
@@ -267,7 +186,7 @@ const DoctorDashboard = () => {
                 {todayAppointments.map((apt) => (
                   <tr key={apt._id}>
                     <td style={{ fontWeight: '700', color: '#0f172a' }}>
-                      {apt.startTime} – {apt.endTime}
+                      {formatTime12h(apt.startTime)} – {formatTime12h(apt.endTime)}
                     </td>
                     <td style={{ fontWeight: '600' }}>{apt.patientId?.name || 'Patient'}</td>
                     <td>{apt.patientId?.phone || '-'}</td>
@@ -280,9 +199,8 @@ const DoctorDashboard = () => {
                             type="button"
                             onClick={() => openStatusModal(apt, 'Checked In')}
                             className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                           >
-                            <FaUserCheck color="#0d9488" />
+                            <FaUserCheck color="#0d9488" aria-hidden="true" />
                             <span>Check In</span>
                           </button>
                         )}
@@ -291,9 +209,8 @@ const DoctorDashboard = () => {
                             type="button"
                             onClick={() => openStatusModal(apt, 'Completed')}
                             className="btn btn-primary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                           >
-                            <FaCheckCircle />
+                            <FaCheckCircle aria-hidden="true" />
                             <span>Complete</span>
                           </button>
                         )}
@@ -302,9 +219,8 @@ const DoctorDashboard = () => {
                             type="button"
                             onClick={() => openStatusModal(apt, 'No Show')}
                             className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', color: '#64748b' }}
                           >
-                            <FaUserSlash />
+                            <FaUserSlash aria-hidden="true" />
                             <span>No Show</span>
                           </button>
                         )}
@@ -320,14 +236,16 @@ const DoctorDashboard = () => {
 
       {/* Upcoming Appointments */}
       <div className="card">
-        <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>Upcoming Appointments (Next 10)</h3>
-        <p style={{ fontSize: '0.8125rem', color: '#64748b', marginBottom: '1.25rem' }}>
-          Future scheduled visits booked by patients across upcoming clinic operating days
-        </p>
+        <div style={{ marginBottom: '1.125rem' }}>
+          <h2 style={{ fontSize: '1.1875rem', marginBottom: '0.25rem' }}>Upcoming Appointments (Next 10)</h2>
+          <p style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+            Future scheduled consultations across upcoming clinic operating days
+          </p>
+        </div>
 
         {upcomingAppointments.length === 0 ? (
-          <p style={{ color: '#64748b', textAlign: 'center', padding: '2rem 0', fontSize: '0.875rem' }}>
-            No upcoming appointments in the immediate pipeline.
+          <p style={{ color: '#64748b', textAlign: 'center', padding: '1.75rem 0', fontSize: '0.9rem' }}>
+            No upcoming appointments scheduled in the immediate pipeline.
           </p>
         ) : (
           <div className="table-responsive">
@@ -346,9 +264,9 @@ const DoctorDashboard = () => {
               <tbody>
                 {upcomingAppointments.map((apt) => (
                   <tr key={apt._id}>
-                    <td style={{ fontWeight: '600' }}>{apt.appointmentDate}</td>
-                    <td>{apt.startTime}</td>
-                    <td>{apt.appointmentReference}</td>
+                    <td style={{ fontWeight: '600' }}>{formatReadableDate(apt.appointmentDate)}</td>
+                    <td>{formatTime12h(apt.startTime)}</td>
+                    <td style={{ fontWeight: '600', color: '#0f172a' }}>{apt.appointmentReference}</td>
                     <td>{apt.patientId?.name}</td>
                     <td>{apt.patientId?.phone}</td>
                     <td>{apt.reasonForVisit}</td>
@@ -362,28 +280,33 @@ const DoctorDashboard = () => {
       </div>
 
       {/* Doctor Status & Notes Modal Dialog */}
-      {updatingApt && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem', color: '#0f172a' }}>
-              Update Appointment to: <span style={{ color: '#0d9488' }}>{nextStatus}</span>
-            </h3>
-            <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '1.25rem' }}>
-              Patient: <strong>{updatingApt.patientId?.name}</strong> &bull; Slot: {updatingApt.startTime} ({updatingApt.appointmentDate})
-            </p>
-
+      <Modal
+        isOpen={Boolean(updatingApt)}
+        onClose={() => !submittingStatus && setUpdatingApt(null)}
+        title={`Update Status: ${nextStatus}`}
+        subtitle={
+          updatingApt
+            ? `${updatingApt.patientId?.name} • ${formatTime12h(updatingApt.startTime)} (${formatReadableDate(updatingApt.appointmentDate)})`
+            : ''
+        }
+      >
+        {updatingApt && (
+          <>
             {statusError && (
-              <div className="alert alert-danger" style={{ fontSize: '0.8125rem', marginBottom: '1rem' }}>
-                {statusError}
+              <div className="alert alert-danger" role="alert">
+                <span>{statusError}</span>
               </div>
             )}
 
             <form onSubmit={handleStatusSubmit}>
               <div className="form-group">
-                <label className="form-label">Consultation Notes / Instructions for Patient</label>
+                <label htmlFor="doc-dash-notes" className="form-label">
+                  Consultation Notes &amp; Patient Instructions
+                </label>
                 <textarea
+                  id="doc-dash-notes"
                   rows={4}
-                  placeholder="Record blood pressure, clinical findings, advised prescriptions, and rest guidelines..."
+                  placeholder="Record clinical findings, recommended follow-up, or guidance for the patient..."
                   value={doctorNotes}
                   onChange={(e) => setDoctorNotes(e.target.value)}
                   className="form-textarea"
@@ -408,12 +331,11 @@ const DoctorDashboard = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 };
 
 export default DoctorDashboard;
-

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
 import {
-  FaUserMd,
   FaArrowLeft,
   FaSave,
   FaExclamationCircle,
@@ -54,7 +55,7 @@ const EditDoctor = () => {
             isActive: doc.isActive,
           });
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load physician details.');
       } finally {
         setLoading(false);
@@ -98,26 +99,26 @@ const EditDoctor = () => {
   };
 
   if (loading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-        Loading physician details...
-      </div>
-    );
+    return <LoadingState message="Loading physician profile..." />;
   }
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <Link to="/admin/doctors" className="btn btn-secondary btn-sm">
-          <FaArrowLeft />
-          <span>Back to Physicians</span>
-        </Link>
-        <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Edit Physician Profile</h1>
-      </div>
+    <div style={{ maxWidth: '820px', margin: '0 auto' }}>
+      <PageHeader
+        eyebrow="Physician Settings"
+        title="Edit Physician Profile"
+        subtitle="Update department assignment, consultation fee, credentials, and active status."
+        actions={
+          <Link to="/admin/doctors" className="btn btn-secondary btn-sm">
+            <FaArrowLeft aria-hidden="true" />
+            <span>Back to Physicians</span>
+          </Link>
+        }
+      />
 
       {error && (
-        <div className="alert alert-danger" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <FaExclamationCircle size={18} />
+        <div className="alert alert-danger" role="alert">
+          <FaExclamationCircle size={18} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -126,8 +127,9 @@ const EditDoctor = () => {
         <form onSubmit={handleSubmit}>
           <div className="grid-2" style={{ gap: '1rem' }}>
             <div className="form-group">
-              <label className="form-label">Full Name</label>
+              <label htmlFor="edit-doc-name" className="form-label">Full Name</label>
               <input
+                id="edit-doc-name"
                 type="text"
                 name="name"
                 value={formData.name}
@@ -138,8 +140,9 @@ const EditDoctor = () => {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Contact Phone</label>
+              <label htmlFor="edit-doc-phone" className="form-label">Contact Phone</label>
               <input
+                id="edit-doc-phone"
                 type="tel"
                 name="phone"
                 value={formData.phone}
@@ -152,8 +155,9 @@ const EditDoctor = () => {
 
           <div className="grid-2" style={{ gap: '1rem' }}>
             <div className="form-group">
-              <label className="form-label">Department</label>
+              <label htmlFor="edit-doc-dept" className="form-label">Department</label>
               <select
+                id="edit-doc-dept"
                 name="departmentId"
                 value={formData.departmentId}
                 onChange={handleChange}
@@ -167,8 +171,9 @@ const EditDoctor = () => {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Qualifications</label>
+              <label htmlFor="edit-doc-qual" className="form-label">Qualifications</label>
               <input
+                id="edit-doc-qual"
                 type="text"
                 name="qualification"
                 value={formData.qualification}
@@ -181,8 +186,9 @@ const EditDoctor = () => {
 
           <div className="grid-2" style={{ gap: '1rem' }}>
             <div className="form-group">
-              <label className="form-label">Years of Experience</label>
+              <label htmlFor="edit-doc-exp" className="form-label">Years of Experience</label>
               <input
+                id="edit-doc-exp"
                 type="number"
                 min={0}
                 name="experience"
@@ -194,8 +200,9 @@ const EditDoctor = () => {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Consultation Fee ($)</label>
+              <label htmlFor="edit-doc-fee" className="form-label">Consultation Fee ($)</label>
               <input
+                id="edit-doc-fee"
                 type="number"
                 min={0}
                 name="consultationFee"
@@ -208,8 +215,9 @@ const EditDoctor = () => {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Profile Image URL</label>
+            <label htmlFor="edit-doc-img" className="form-label">Profile Image URL</label>
             <input
+              id="edit-doc-img"
               type="url"
               name="profileImage"
               value={formData.profileImage}
@@ -219,8 +227,9 @@ const EditDoctor = () => {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Clinical Description</label>
+            <label htmlFor="edit-doc-desc" className="form-label">Clinical Description</label>
             <textarea
+              id="edit-doc-desc"
               rows={4}
               name="description"
               value={formData.description}
@@ -239,20 +248,18 @@ const EditDoctor = () => {
                 onChange={handleChange}
                 style={{ width: '18px', height: '18px', accentColor: '#0d9488' }}
               />
-              <span style={{ fontWeight: '600' }}>Active for Outpatient Appointments</span>
+              <span style={{ fontWeight: '600', color: '#0f172a' }}>
+                Active for Outpatient Appointments
+              </span>
             </label>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.25rem' }}>
             <Link to="/admin/doctors" className="btn btn-secondary">
               Cancel
             </Link>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn btn-primary"
-            >
-              <FaSave />
+            <button type="submit" disabled={saving} className="btn btn-primary">
+              <FaSave aria-hidden="true" />
               <span>{saving ? 'Updating...' : 'Save Changes'}</span>
             </button>
           </div>
@@ -263,4 +270,3 @@ const EditDoctor = () => {
 };
 
 export default EditDoctor;
-

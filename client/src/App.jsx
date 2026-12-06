@@ -15,6 +15,8 @@ import Register from './pages/public/Register';
 
 // Patient Pages
 import PatientDashboard from './pages/patient/PatientDashboard';
+import PatientDoctors from './pages/patient/PatientDoctors';
+import PatientDoctorDetails from './pages/patient/PatientDoctorDetails';
 import BookAppointment from './pages/patient/BookAppointment';
 import AppointmentConfirmation from './pages/patient/AppointmentConfirmation';
 import MyAppointments from './pages/patient/MyAppointments';
@@ -63,7 +65,8 @@ function App() {
           >
             <Route index element={<Navigate to="/patient/dashboard" replace />} />
             <Route path="dashboard" element={<PatientDashboard />} />
-            <Route path="doctors" element={<Doctors />} />
+            <Route path="doctors" element={<PatientDoctors />} />
+            <Route path="doctors/:id" element={<PatientDoctorDetails />} />
             <Route path="book/:doctorId" element={<BookAppointment />} />
             <Route path="book" element={<BookAppointment />} />
             <Route path="confirmation/:id" element={<AppointmentConfirmation />} />
@@ -138,7 +141,7 @@ function App() {
             element={
               <div style={{ textAlign: 'center', padding: '6rem 1.5rem' }}>
                 <h1 style={{ fontSize: '3rem', color: '#0f172a', marginBottom: '1rem' }}>404</h1>
-                <p style={{ color: '#64748b', marginBottom: '2rem' }}>Page not found.</p>
+                <p style={{ color: '#64748b', marginBottom: '2rem' }}>The page you requested could not be found.</p>
                 <a href="/" className="btn btn-primary">Return to Homepage</a>
               </div>
             }
@@ -150,4 +153,3 @@ function App() {
 }
 
 export default App;
-

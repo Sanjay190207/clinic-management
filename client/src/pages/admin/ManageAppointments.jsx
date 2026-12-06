@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
+import Modal from '../../components/common/Modal';
+import Pagination from '../../components/common/Pagination';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h } from '../../utils/dateUtils';
 import {
   FaCalendarCheck,
   FaSearch,
@@ -10,7 +16,6 @@ import {
   FaTimes,
   FaUserSlash,
   FaNotesMedical,
-  FaTimesCircle,
 } from 'react-icons/fa';
 
 const ManageAppointments = () => {
@@ -18,11 +23,15 @@ const ManageAppointments = () => {
   const [doctors, setDoctors] = useState([]);
   const [departments, setDepartments] = useState([]);
 
-  // Filter states
+  // Filter & Pagination states
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
   const [selectedDoctor, setSelectedDoctor] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [actionSuccess, setActionSuccess] = useState('');
@@ -35,33 +44,42 @@ const ManageAppointments = () => {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
 
-  const fetchDropdowns = async () => {
-    try {
-      const [docRes, deptRes] = await Promise.all([
-        api.get('/doctors?all=true'),
-        api.get('/departments?all=true'),
-      ]);
-      if (docRes.data.success) setDoctors(docRes.data.doctors);
-      if (deptRes.data.success) setDepartments(deptRes.data.departments);
-    } catch (err) {
-      console.error('Failed to load filter dropdowns', err);
-    }
-  };
+  useEffect(() => {
+    const fetchDropdowns = async () => {
+      try {
+        const [docRes, deptRes] = await Promise.all([
+          api.get('/doctors?all=true'),
+          api.get('/departments?all=true'),
+        ]);
+        if (docRes.data.success) setDoctors(docRes.data.doctors);
+        if (deptRes.data.success) setDepartments(deptRes.data.departments);
+      } catch {
+        // Non-blocking
+      }
+    };
+    fetchDropdowns();
+  }, []);
 
   const fetchAppointments = async () => {
     setLoading(true);
+    setError('');
     try {
       const params = new URLSearchParams();
       if (selectedDate) params.append('date', selectedDate);
       if (selectedStatus) params.append('status', selectedStatus);
       if (selectedDoctor) params.append('doctorId', selectedDoctor);
+      if (selectedDepartment) params.append('departmentId', selectedDepartment);
       if (searchTerm) params.append('search', searchTerm);
+      params.append('page', String(page));
+      params.append('limit', '15');
 
       const res = await api.get(`/appointments?${params.toString()}`);
       if (res.data.success) {
         setAppointments(res.data.appointments);
+        setPages(res.data.pages || 1);
+        setTotal(res.data.total || 0);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to fetch clinic appointments.');
     } finally {
       setLoading(false);
@@ -69,12 +87,17 @@ const ManageAppointments = () => {
   };
 
   useEffect(() => {
-    fetchDropdowns();
-  }, []);
-
-  useEffect(() => {
     fetchAppointments();
-  }, [selectedDate, selectedStatus, selectedDoctor, searchTerm]);
+  }, [selectedDate, selectedStatus, selectedDoctor, selectedDepartment, searchTerm, page]);
+
+  const resetFilters = () => {
+    setSelectedDate('');
+    setSelectedStatus('');
+    setSelectedDoctor('');
+    setSelectedDepartment('');
+    setSearchTerm('');
+    setPage(1);
+  };
 
   const openStatusModal = (apt, target) => {
     setUpdatingApt(apt);
@@ -108,103 +131,123 @@ const ManageAppointments = () => {
     }
   };
 
+  const hasFilters = selectedDate || selectedStatus || selectedDoctor || selectedDepartment || searchTerm;
+
   return (
     <div>
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '2rem',
-        gap: '1rem',
-      }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Appointment Master Console</h1>
-          <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-            Comprehensive management of all patient bookings, clinic check-ins, and consultation outcomes
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Clinic Scheduling"
+        title="Appointment Master Console"
+        subtitle="Manage patient check-ins, filter consultations by date or specialist, and update visit statuses."
+      />
 
       {actionSuccess && (
-        <div className="alert alert-success">
-          <FaCheckCircle size={16} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <span>{error}</span>
         </div>
       )}
 
       {/* Filter Toolbar */}
-      <div className="card" style={{ marginBottom: '2rem', padding: '1.25rem' }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
-          alignItems: 'center',
-        }}>
-          {/* Search */}
-          <div style={{ position: 'relative' }}>
-            <input
-              type="text"
-              placeholder="Search reference, patient..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="form-input"
-              style={{ paddingLeft: '2.5rem' }}
-            />
-            <FaSearch style={{
-              position: 'absolute',
-              left: '0.875rem',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#94a3b8',
-            }} />
+      <div className="card" style={{ marginBottom: '1.5rem', padding: '1.25rem' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
+            gap: '0.875rem',
+            alignItems: 'end',
+          }}
+        >
+          <div>
+            <label htmlFor="admin-apt-search" className="form-label">Search</label>
+            <div className="input-with-icon">
+              <FaSearch className="input-icon-left" aria-hidden="true" />
+              <input
+                id="admin-apt-search"
+                type="text"
+                placeholder="Reference, patient, doctor..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                className="form-input"
+              />
+            </div>
           </div>
 
-          {/* Date Picker */}
           <div>
+            <label htmlFor="admin-apt-date" className="form-label">Date</label>
             <input
+              id="admin-apt-date"
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                setSelectedDate(e.target.value);
+                setPage(1);
+              }}
               className="form-input"
             />
           </div>
 
-          {/* Status Dropdown */}
-          <div style={{ position: 'relative' }}>
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="form-select"
-              style={{ paddingLeft: '2.5rem' }}
-            >
-              <option value="">All Statuses</option>
-              <option value="Booked">Booked</option>
-              <option value="Checked In">Checked In</option>
-              <option value="Completed">Completed</option>
-              <option value="Cancelled">Cancelled</option>
-              <option value="No Show">No Show</option>
-            </select>
-            <FaFilter style={{
-              position: 'absolute',
-              left: '0.875rem',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#94a3b8',
-            }} />
+          <div>
+            <label htmlFor="admin-apt-status" className="form-label">Status</label>
+            <div className="input-with-icon">
+              <FaFilter className="input-icon-left" aria-hidden="true" />
+              <select
+                id="admin-apt-status"
+                value={selectedStatus}
+                onChange={(e) => {
+                  setSelectedStatus(e.target.value);
+                  setPage(1);
+                }}
+                className="form-select"
+              >
+                <option value="">All Statuses</option>
+                <option value="Booked">Booked</option>
+                <option value="Checked In">Checked In</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="No Show">No Show</option>
+              </select>
+            </div>
           </div>
 
-          {/* Doctor Dropdown */}
           <div>
+            <label htmlFor="admin-apt-dept" className="form-label">Department</label>
             <select
+              id="admin-apt-dept"
+              value={selectedDepartment}
+              onChange={(e) => {
+                setSelectedDepartment(e.target.value);
+                setPage(1);
+              }}
+              className="form-select"
+            >
+              <option value="">All Departments</option>
+              {departments.map((d) => (
+                <option key={d._id} value={d._id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="admin-apt-doc" className="form-label">Physician</label>
+            <select
+              id="admin-apt-doc"
               value={selectedDoctor}
-              onChange={(e) => setSelectedDoctor(e.target.value)}
+              onChange={(e) => {
+                setSelectedDoctor(e.target.value);
+                setPage(1);
+              }}
               className="form-select"
             >
               <option value="">All Physicians</option>
@@ -216,19 +259,9 @@ const ManageAppointments = () => {
             </select>
           </div>
 
-          {/* Reset button */}
-          {(selectedDate || selectedStatus || selectedDoctor || searchTerm) && (
+          {hasFilters && (
             <div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDate('');
-                  setSelectedStatus('');
-                  setSelectedDoctor('');
-                  setSearchTerm('');
-                }}
-                className="btn btn-secondary btn-sm"
-              >
+              <button type="button" onClick={resetFilters} className="btn btn-secondary">
                 Reset Filters
               </button>
             </div>
@@ -238,27 +271,32 @@ const ManageAppointments = () => {
 
       {/* Appointment Table */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-          Loading clinic appointments...
-        </div>
+        <LoadingState message="Loading clinic appointments..." />
       ) : appointments.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3.5rem 1.5rem' }}>
-          <FaCalendarCheck size={40} color="#94a3b8" style={{ marginBottom: '1rem' }} />
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>No Appointments Found</h3>
-          <p style={{ color: '#64748b' }}>No records match your selected date or filter parameters.</p>
-        </div>
+        <EmptyState
+          icon={<FaCalendarCheck size={24} />}
+          title="No Appointments Found"
+          description="No appointments matched your current date, doctor, department, or status filters."
+          action={
+            hasFilters && (
+              <button type="button" onClick={resetFilters} className="btn btn-primary">
+                Reset Filters
+              </button>
+            )
+          }
+        />
       ) : (
         <div className="card">
           <div className="table-responsive">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Ref Number</th>
+                  <th>Reference</th>
                   <th>Patient</th>
                   <th>Physician</th>
                   <th>Department</th>
                   <th>Date</th>
-                  <th>Time Slot</th>
+                  <th>Time</th>
                   <th>Fee</th>
                   <th>Status</th>
                   <th>Actions</th>
@@ -271,30 +309,29 @@ const ManageAppointments = () => {
                       {apt.appointmentReference}
                     </td>
                     <td>
-                      <div>{apt.patientId?.name || 'Patient'}</div>
+                      <div style={{ fontWeight: '600' }}>{apt.patientId?.name || 'Patient'}</div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{apt.patientId?.phone}</div>
                     </td>
                     <td>{apt.doctorId?.userId?.name || 'Doctor'}</td>
                     <td>
-                      <span style={{ color: '#0d9488', fontWeight: '500' }}>
+                      <span style={{ color: '#0f766e', fontWeight: '500' }}>
                         {apt.departmentId?.name || apt.doctorId?.departmentId?.name || '-'}
                       </span>
                     </td>
-                    <td>{apt.appointmentDate}</td>
-                    <td>{apt.startTime}</td>
-                    <td>${apt.consultationFee}</td>
+                    <td>{formatReadableDate(apt.appointmentDate)}</td>
+                    <td>{formatTime12h(apt.startTime)}</td>
+                    <td className="tabular-nums">${apt.consultationFee}</td>
                     <td><StatusBadge status={apt.status} /></td>
                     <td>
-                      <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                         {apt.status === 'Booked' && (
                           <button
                             type="button"
                             onClick={() => openStatusModal(apt, 'Checked In')}
                             className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                             title="Check In Patient at Reception"
                           >
-                            <FaUserCheck color="#0d9488" />
+                            <FaUserCheck color="#0d9488" aria-hidden="true" />
                             <span>Check In</span>
                           </button>
                         )}
@@ -303,10 +340,9 @@ const ManageAppointments = () => {
                             type="button"
                             onClick={() => openStatusModal(apt, 'Completed')}
                             className="btn btn-primary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
                             title="Complete Consultation"
                           >
-                            <FaCheckCircle />
+                            <FaCheckCircle aria-hidden="true" />
                             <span>Complete</span>
                           </button>
                         )}
@@ -314,33 +350,33 @@ const ManageAppointments = () => {
                           <button
                             type="button"
                             onClick={() => openStatusModal(apt, 'No Show')}
-                            className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
+                            className="btn btn-secondary btn-sm btn-icon"
                             title="Mark Patient No-Show"
+                            aria-label={`Mark ${apt.appointmentReference} as No Show`}
                           >
-                            <FaUserSlash />
+                            <FaUserSlash aria-hidden="true" />
                           </button>
                         )}
                         {['Booked', 'Checked In'].includes(apt.status) && (
                           <button
                             type="button"
                             onClick={() => openStatusModal(apt, 'Cancelled')}
-                            className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', color: '#dc2626' }}
+                            className="btn btn-danger-outline btn-sm btn-icon"
                             title="Cancel Appointment"
+                            aria-label={`Cancel appointment ${apt.appointmentReference}`}
                           >
-                            <FaTimes />
+                            <FaTimes aria-hidden="true" />
                           </button>
                         )}
-                        {apt.notes && (
+                        {apt.notes && !['Booked', 'Checked In'].includes(apt.status) && (
                           <button
                             type="button"
                             onClick={() => openStatusModal(apt, apt.status)}
-                            className="btn btn-outline btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
-                            title="View/Edit Notes"
+                            className="btn btn-outline btn-sm btn-icon"
+                            title="View Consultation Notes"
+                            aria-label={`View notes for ${apt.appointmentReference}`}
                           >
-                            <FaNotesMedical />
+                            <FaNotesMedical aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -350,62 +386,104 @@ const ManageAppointments = () => {
               </tbody>
             </table>
           </div>
+
+          <Pagination
+            page={page}
+            pages={pages}
+            total={total}
+            onPageChange={(nextPage) => setPage(nextPage)}
+          />
         </div>
       )}
 
       {/* Status Modal */}
-      {updatingApt && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>
-              Update Appointment: <span style={{ color: '#0d9488' }}>{nextStatus}</span>
-            </h3>
-            <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '1.25rem' }}>
-              Ref: <strong>{updatingApt.appointmentReference}</strong> &bull; Patient: {updatingApt.patientId?.name}
-            </p>
-
+      <Modal
+        isOpen={Boolean(updatingApt)}
+        onClose={() => !submitting && setUpdatingApt(null)}
+        title={
+          updatingApt && ['Booked', 'Checked In'].includes(updatingApt.status)
+            ? `Update Appointment: ${nextStatus}`
+            : `Appointment Notes (${updatingApt?.status || ''})`
+        }
+        subtitle={
+          updatingApt
+            ? `Ref ${updatingApt.appointmentReference} • Patient: ${updatingApt.patientId?.name}`
+            : ''
+        }
+      >
+        {updatingApt && (
+          <>
             {modalError && (
-              <div className="alert alert-danger" style={{ fontSize: '0.8125rem', marginBottom: '1rem' }}>
-                {modalError}
+              <div className="alert alert-danger" role="alert">
+                <span>{modalError}</span>
               </div>
             )}
 
-            <form onSubmit={handleStatusSubmit}>
-              <div className="form-group">
-                <label className="form-label">Internal Reception / Clinical Notes</label>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Notes, cancellation reasoning, or check-in instructions..."
-                  className="form-textarea"
-                />
-              </div>
+            {['Booked', 'Checked In'].includes(updatingApt.status) ? (
+              <form onSubmit={handleStatusSubmit}>
+                <div className="form-group">
+                  <label htmlFor="admin-apt-notes" className="form-label">
+                    Reception / Clinical Notes
+                  </label>
+                  <textarea
+                    id="admin-apt-notes"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Notes, cancellation reason, or check-in instructions..."
+                    className="form-textarea"
+                  />
+                </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setUpdatingApt(null)}
-                  disabled={submitting}
-                  className="btn btn-secondary"
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setUpdatingApt(null)}
+                    disabled={submitting}
+                    className="btn btn-secondary"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn btn-primary"
+                  >
+                    {submitting ? 'Updating...' : `Set Status to ${nextStatus}`}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div
+                  style={{
+                    backgroundColor: '#f8fafc',
+                    padding: '1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0',
+                    marginBottom: '1.25rem',
+                    color: '#0f172a',
+                    lineHeight: '1.6',
+                  }}
                 >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn btn-primary"
-                >
-                  {submitting ? 'Updating...' : `Set Status to ${nextStatus}`}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                  {updatingApt.notes || 'No notes recorded.'}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={() => setUpdatingApt(null)}
+                    className="btn btn-primary"
+                  >
+                    Close
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 };
 
 export default ManageAppointments;
-

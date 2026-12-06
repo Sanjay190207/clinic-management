@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
+import Modal from '../../components/common/Modal';
+import StatusBadge from '../../components/common/StatusBadge';
 import {
   FaHospital,
   FaPlus,
   FaEdit,
-  FaTrash,
   FaCheckCircle,
-  FaExclamationCircle,
   FaToggleOn,
   FaToggleOff,
 } from 'react-icons/fa';
@@ -36,7 +39,7 @@ const ManageDepartments = () => {
       if (res.data.success) {
         setDepartments(res.data.departments);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to fetch departments.');
     } finally {
       setLoading(false);
@@ -66,7 +69,7 @@ const ManageDepartments = () => {
   const handleModalSubmit = async (e) => {
     e.preventDefault();
     if (!formName || !formDesc) {
-      setModalError('Please enter both name and description.');
+      setModalError('Please enter both department name and clinical scope.');
       return;
     }
 
@@ -102,6 +105,7 @@ const ManageDepartments = () => {
 
   const handleToggleActive = async (dept) => {
     if (!isSuperAdmin) return;
+    setError('');
     try {
       const res = await api.put(`/departments/${dept._id}`, {
         isActive: !dept.isActive,
@@ -117,46 +121,41 @@ const ManageDepartments = () => {
 
   return (
     <div>
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '2rem',
-        gap: '1rem',
-      }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Department Management</h1>
-          <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-            Configure clinical departments, medical descriptions, and specialist associations
-          </p>
-        </div>
-
-        {isSuperAdmin && (
-          <button onClick={openAddModal} className="btn btn-primary">
-            <FaPlus />
-            <span>Add Department</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Clinical Specialties"
+        title="Department Management"
+        subtitle="Configure medical departments, treatment scopes, and physician associations."
+        actions={
+          isSuperAdmin && (
+            <button type="button" onClick={openAddModal} className="btn btn-primary">
+              <FaPlus aria-hidden="true" />
+              <span>Add Department</span>
+            </button>
+          )
+        }
+      />
 
       {actionSuccess && (
-        <div className="alert alert-success">
-          <FaCheckCircle size={16} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-          Loading clinical departments...
-        </div>
+        <LoadingState message="Loading clinical departments..." />
+      ) : departments.length === 0 ? (
+        <EmptyState
+          icon={<FaHospital size={24} />}
+          title="No Departments Configured"
+          description="Create a medical department to assign specialists and accept bookings."
+        />
       ) : (
         <div className="card">
           <div className="table-responsive">
@@ -174,50 +173,42 @@ const ManageDepartments = () => {
                 {departments.map((dept) => (
                   <tr key={dept._id}>
                     <td style={{ fontWeight: '700', color: '#0f172a' }}>{dept.name}</td>
-                    <td style={{ maxWidth: '340px', fontSize: '0.875rem', color: '#475569' }}>
+                    <td style={{ maxWidth: '380px', fontSize: '0.875rem', color: '#475569' }}>
                       {dept.description}
                     </td>
                     <td>
-                      <span style={{ fontWeight: '600', color: '#0d9488' }}>
-                        {dept.doctorCount || 0} Doctor{(dept.doctorCount || 0) === 1 ? '' : 's'}
+                      <span style={{ fontWeight: '600', color: '#0f766e' }}>
+                        {dept.doctorCount ?? 0} Doctor{(dept.doctorCount ?? 0) === 1 ? '' : 's'}
                       </span>
                     </td>
                     <td>
-                      <span style={{
-                        display: 'inline-block',
-                        padding: '2px 8px',
-                        borderRadius: '9999px',
-                        fontSize: '0.75rem',
-                        fontWeight: '600',
-                        backgroundColor: dept.isActive ? '#dcfce7' : '#fee2e2',
-                        color: dept.isActive ? '#15803d' : '#b91c1c',
-                      }}>
-                        {dept.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                      <StatusBadge status={dept.isActive ? 'Active' : 'Inactive'} />
                     </td>
                     <td>
                       {isSuperAdmin ? (
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', gap: '0.45rem' }}>
                           <button
                             type="button"
                             onClick={() => openEditModal(dept)}
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-secondary btn-sm btn-icon"
                             title="Edit Department"
+                            aria-label={`Edit ${dept.name}`}
                           >
-                            <FaEdit />
+                            <FaEdit aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleToggleActive(dept)}
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-secondary btn-sm btn-icon"
                             title={dept.isActive ? 'Deactivate' : 'Activate'}
+                            aria-label={`${dept.isActive ? 'Deactivate' : 'Activate'} ${dept.name}`}
                             style={{ color: dept.isActive ? '#dc2626' : '#16a34a' }}
                           >
                             {dept.isActive ? <FaToggleOn size={18} /> : <FaToggleOff size={18} />}
                           </button>
                         </div>
                       ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '0.8125rem' }}>View Only</span>
+                        <span style={{ color: '#64748b', fontSize: '0.8125rem' }}>View Only</span>
                       )}
                     </td>
                   </tr>
@@ -229,68 +220,66 @@ const ManageDepartments = () => {
       )}
 
       {/* Add / Edit Department Modal */}
-      {isModalOpen && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>
-              {editingDept ? 'Edit Department' : 'Add New Department'}
-            </h3>
-
-            {modalError && (
-              <div className="alert alert-danger" style={{ fontSize: '0.8125rem', marginBottom: '1rem' }}>
-                {modalError}
-              </div>
-            )}
-
-            <form onSubmit={handleModalSubmit}>
-              <div className="form-group">
-                <label className="form-label">Department Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Ophthalmology, Oncology..."
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  required
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Clinical Scope & Description</label>
-                <textarea
-                  rows={4}
-                  placeholder="Describe treatment capabilities, symptoms evaluated, and clinical services..."
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  required
-                  className="form-textarea"
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={submitting}
-                  className="btn btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn btn-primary"
-                >
-                  {submitting ? 'Saving...' : editingDept ? 'Save Changes' : 'Create Department'}
-                </button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => !submitting && setIsModalOpen(false)}
+        title={editingDept ? 'Edit Department' : 'Add New Department'}
+        subtitle="Provide the department title and patient-facing clinical overview."
+      >
+        {modalError && (
+          <div className="alert alert-danger" role="alert">
+            <span>{modalError}</span>
           </div>
-        </div>
-      )}
+        )}
+
+        <form onSubmit={handleModalSubmit}>
+          <div className="form-group">
+            <label htmlFor="dept-name-input" className="form-label">Department Name</label>
+            <input
+              id="dept-name-input"
+              type="text"
+              placeholder="e.g. Ophthalmology, Endocrinology..."
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+              required
+              className="form-input"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="dept-desc-input" className="form-label">Clinical Scope &amp; Description</label>
+            <textarea
+              id="dept-desc-input"
+              rows={4}
+              placeholder="Describe treatment capabilities and clinical services..."
+              value={formDesc}
+              onChange={(e) => setFormDesc(e.target.value)}
+              required
+              className="form-textarea"
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              disabled={submitting}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn btn-primary"
+            >
+              {submitting ? 'Saving...' : editingDept ? 'Save Changes' : 'Create Department'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
 
 export default ManageDepartments;
-

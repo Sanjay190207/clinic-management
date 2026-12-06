@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import Modal from '../../components/common/Modal';
+import StatusBadge from '../../components/common/StatusBadge';
+import { formatTime12h } from '../../utils/dateUtils';
 import {
-  FaClock,
   FaUserMd,
   FaCheckCircle,
   FaEdit,
@@ -43,7 +47,6 @@ const ManageWorkingHours = () => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
 
-  // 1. Fetch all doctors
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
@@ -54,27 +57,24 @@ const ManageWorkingHours = () => {
             setSelectedDoctorId(res.data.doctors[0]._id);
           }
         }
-      } catch (err) {
+      } catch {
         setError('Failed to fetch doctor directory.');
       }
     };
     fetchDoctors();
   }, []);
 
-  // 2. Fetch selected doctor's availability schedules
   const fetchDoctorSchedules = async () => {
     if (!selectedDoctorId) return;
 
     setLoading(true);
     setError('');
-    setActionSuccess('');
-
     try {
       const res = await api.get(`/doctors/${selectedDoctorId}/availability`);
       if (res.data.success) {
         setSchedules(res.data.availability || []);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load doctor schedules.');
     } finally {
       setLoading(false);
@@ -130,9 +130,10 @@ const ManageWorkingHours = () => {
         endTime: editForm.endTime,
         slotDuration: Number(editForm.slotDuration),
         isAvailable: editForm.isAvailable,
-        breakPeriods: editForm.breakStart && editForm.breakEnd
-          ? [{ startTime: editForm.breakStart, endTime: editForm.breakEnd, reason: 'Lunch Break' }]
-          : [],
+        breakPeriods:
+          editForm.breakStart && editForm.breakEnd
+            ? [{ startTime: editForm.breakStart, endTime: editForm.breakEnd, reason: 'Lunch Break' }]
+            : [],
       };
 
       const res = await api.post(`/doctors/${selectedDoctorId}/availability`, payload);
@@ -152,38 +153,41 @@ const ManageWorkingHours = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Working Hours & Slot Generation</h1>
-        <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-          Configure physician daily shift times, consultation slot durations, and protected lunch break intervals
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Schedule Rules"
+        title="Working Hours & Slot Intervals"
+        subtitle="Configure physician shift times, slot durations, and protected break periods."
+      />
 
       {actionSuccess && (
-        <div className="alert alert-success">
-          <FaCheckCircle size={16} />
+        <div className="alert alert-success" role="status">
+          <FaCheckCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <span>{error}</span>
         </div>
       )}
 
       {/* Select Doctor Bar */}
-      <div className="card" style={{ marginBottom: '2rem', padding: '1.25rem' }}>
+      <div className="card" style={{ marginBottom: '1.5rem', padding: '1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0d9488', fontWeight: '600' }}>
-            <FaUserMd />
+          <label htmlFor="wh-doc-select" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f766e', fontWeight: '600' }}>
+            <FaUserMd aria-hidden="true" />
             <span>Select Physician:</span>
-          </div>
+          </label>
 
           <div style={{ flex: 1, minWidth: '260px' }}>
             <select
+              id="wh-doc-select"
               value={selectedDoctorId}
-              onChange={(e) => setSelectedDoctorId(e.target.value)}
+              onChange={(e) => {
+                setActionSuccess('');
+                setSelectedDoctorId(e.target.value);
+              }}
               className="form-select"
             >
               {doctors.map((d) => (
@@ -196,26 +200,25 @@ const ManageWorkingHours = () => {
         </div>
       </div>
 
-      {/* Weekly Schedule Table */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-          Loading schedule data...
-        </div>
+        <LoadingState message="Loading schedule data..." />
       ) : (
         <div className="card">
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid #f1f5f9',
-            paddingBottom: '1rem',
-            marginBottom: '1rem',
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid #f1f5f9',
+              paddingBottom: '1rem',
+              marginBottom: '1rem',
+            }}
+          >
             <div>
-              <h3 style={{ fontSize: '1.125rem' }}>
-                Weekly Schedule for {selectedDoctorObj?.userId?.name || 'Physician'}
-              </h3>
-              <span style={{ fontSize: '0.8125rem', color: '#0d9488', fontWeight: '600' }}>
+              <h2 style={{ fontSize: '1.125rem' }}>
+                Weekly Schedule: {selectedDoctorObj?.userId?.name || 'Physician'}
+              </h2>
+              <span style={{ fontSize: '0.8125rem', color: '#0f766e', fontWeight: '600' }}>
                 {selectedDoctorObj?.departmentId?.name} Department
               </span>
             </div>
@@ -226,10 +229,10 @@ const ManageWorkingHours = () => {
               <thead>
                 <tr>
                   <th>Day</th>
-                  <th>Availability</th>
+                  <th>Status</th>
                   <th>Working Hours</th>
                   <th>Slot Duration</th>
-                  <th>Lunch / Break Period</th>
+                  <th>Break Period</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -243,32 +246,22 @@ const ManageWorkingHours = () => {
                     <tr key={dayName}>
                       <td style={{ fontWeight: '700', color: '#0f172a' }}>{dayName}</td>
                       <td>
-                        <span style={{
-                          display: 'inline-block',
-                          padding: '2px 8px',
-                          borderRadius: '9999px',
-                          fontSize: '0.75rem',
-                          fontWeight: '600',
-                          backgroundColor: isAvail ? '#dcfce7' : '#f1f5f9',
-                          color: isAvail ? '#15803d' : '#64748b',
-                        }}>
-                          {isAvail ? 'Available' : 'Day Off'}
-                        </span>
+                        <StatusBadge status={isAvail ? 'Active' : 'Inactive'} />
                       </td>
                       <td>
                         {isAvail ? (
                           <span style={{ fontWeight: '600', color: '#0f766e' }}>
-                            {sched.startTime} – {sched.endTime}
+                            {formatTime12h(sched.startTime)} – {formatTime12h(sched.endTime)}
                           </span>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>Day Off</span>
                         )}
                       </td>
                       <td>{isAvail ? `${sched.slotDuration} mins` : '—'}</td>
                       <td>
                         {isAvail && sched.breakPeriods?.length > 0 ? (
-                          <span style={{ color: '#b45309', fontSize: '0.8125rem' }}>
-                            {sched.breakPeriods[0].startTime} – {sched.breakPeriods[0].endTime}
+                          <span style={{ color: '#b45309', fontSize: '0.8125rem', fontWeight: '500' }}>
+                            {formatTime12h(sched.breakPeriods[0].startTime)} – {formatTime12h(sched.breakPeriods[0].endTime)}
                           </span>
                         ) : (
                           <span style={{ color: '#94a3b8' }}>None</span>
@@ -280,7 +273,7 @@ const ManageWorkingHours = () => {
                           onClick={() => startEdit(dayName)}
                           className="btn btn-secondary btn-sm"
                         >
-                          <FaEdit />
+                          <FaEdit aria-hidden="true" />
                           <span>Configure</span>
                         </button>
                       </td>
@@ -294,19 +287,17 @@ const ManageWorkingHours = () => {
       )}
 
       {/* Edit Modal */}
-      {editingDay && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>
-              Configure Working Hours: <span style={{ color: '#0d9488' }}>{editingDay}</span>
-            </h3>
-            <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '1.25rem' }}>
-              Doctor: <strong>{selectedDoctorObj?.userId?.name}</strong>
-            </p>
-
+      <Modal
+        isOpen={Boolean(editingDay)}
+        onClose={() => !saving && setEditingDay(null)}
+        title={`Configure Working Hours: ${editingDay || ''}`}
+        subtitle={`Physician: ${selectedDoctorObj?.userId?.name || ''}`}
+      >
+        {editingDay && (
+          <>
             {saveError && (
-              <div className="alert alert-danger" style={{ fontSize: '0.8125rem', marginBottom: '1rem' }}>
-                {saveError}
+              <div className="alert alert-danger" role="alert">
+                <span>{saveError}</span>
               </div>
             )}
 
@@ -319,7 +310,9 @@ const ManageWorkingHours = () => {
                     onChange={(e) => setEditForm({ ...editForm, isAvailable: e.target.checked })}
                     style={{ width: '18px', height: '18px', accentColor: '#0d9488' }}
                   />
-                  <span style={{ fontWeight: '600', color: '#0f172a' }}>Physician is available for appointments</span>
+                  <span style={{ fontWeight: '600', color: '#0f172a' }}>
+                    Physician is available for appointments on {editingDay}
+                  </span>
                 </label>
               </div>
 
@@ -327,8 +320,9 @@ const ManageWorkingHours = () => {
                 <>
                   <div className="grid-2" style={{ gap: '1rem' }}>
                     <div className="form-group">
-                      <label className="form-label">Shift Start (HH:mm)</label>
+                      <label htmlFor="wh-shift-start" className="form-label">Shift Start</label>
                       <input
+                        id="wh-shift-start"
                         type="time"
                         value={editForm.startTime}
                         onChange={(e) => setEditForm({ ...editForm, startTime: e.target.value })}
@@ -337,8 +331,9 @@ const ManageWorkingHours = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label className="form-label">Shift End (HH:mm)</label>
+                      <label htmlFor="wh-shift-end" className="form-label">Shift End</label>
                       <input
+                        id="wh-shift-end"
                         type="time"
                         value={editForm.endTime}
                         onChange={(e) => setEditForm({ ...editForm, endTime: e.target.value })}
@@ -349,8 +344,9 @@ const ManageWorkingHours = () => {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Slot Duration (Minutes)</label>
+                    <label htmlFor="wh-slot-dur" className="form-label">Slot Duration (Minutes)</label>
                     <select
+                      id="wh-slot-dur"
                       value={editForm.slotDuration}
                       onChange={(e) => setEditForm({ ...editForm, slotDuration: Number(e.target.value) })}
                       className="form-select"
@@ -365,8 +361,9 @@ const ManageWorkingHours = () => {
 
                   <div className="grid-2" style={{ gap: '1rem' }}>
                     <div className="form-group">
-                      <label className="form-label">Lunch Break Start</label>
+                      <label htmlFor="wh-brk-start" className="form-label">Lunch Break Start</label>
                       <input
+                        id="wh-brk-start"
                         type="time"
                         value={editForm.breakStart}
                         onChange={(e) => setEditForm({ ...editForm, breakStart: e.target.value })}
@@ -374,8 +371,9 @@ const ManageWorkingHours = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label className="form-label">Lunch Break End</label>
+                      <label htmlFor="wh-brk-end" className="form-label">Lunch Break End</label>
                       <input
+                        id="wh-brk-end"
                         type="time"
                         value={editForm.breakEnd}
                         onChange={(e) => setEditForm({ ...editForm, breakEnd: e.target.value })}
@@ -386,7 +384,7 @@ const ManageWorkingHours = () => {
                 </>
               )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.25rem' }}>
                 <button
                   type="button"
                   onClick={() => setEditingDay(null)}
@@ -404,12 +402,11 @@ const ManageWorkingHours = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 };
 
 export default ManageWorkingHours;
-

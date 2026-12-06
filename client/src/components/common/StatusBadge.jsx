@@ -12,33 +12,45 @@ const StatusBadge = ({ status }) => {
     switch (status) {
       case 'Booked':
         return {
-          icon: <FaCalendarCheck size={12} />,
+          icon: <FaCalendarCheck size={11} aria-hidden="true" />,
           className: 'status-badge Booked',
           label: 'Booked',
         };
       case 'Checked In':
         return {
-          icon: <FaUserCheck size={12} />,
+          icon: <FaUserCheck size={11} aria-hidden="true" />,
           className: 'status-badge CheckedIn',
           label: 'Checked In',
         };
       case 'Completed':
         return {
-          icon: <FaCheckCircle size={12} />,
+          icon: <FaCheckCircle size={11} aria-hidden="true" />,
           className: 'status-badge Completed',
           label: 'Completed',
         };
       case 'Cancelled':
         return {
-          icon: <FaTimesCircle size={12} />,
+          icon: <FaTimesCircle size={11} aria-hidden="true" />,
           className: 'status-badge Cancelled',
           label: 'Cancelled',
         };
       case 'No Show':
         return {
-          icon: <FaUserSlash size={12} />,
+          icon: <FaUserSlash size={11} aria-hidden="true" />,
           className: 'status-badge NoShow',
           label: 'No Show',
+        };
+      case 'Active':
+        return {
+          icon: <FaCheckCircle size={11} aria-hidden="true" />,
+          className: 'status-badge Active',
+          label: 'Active',
+        };
+      case 'Inactive':
+        return {
+          icon: <FaTimesCircle size={11} aria-hidden="true" />,
+          className: 'status-badge Inactive',
+          label: 'Inactive',
         };
       default:
         return {
@@ -60,4 +72,3 @@ const StatusBadge = ({ status }) => {
 };
 
 export default StatusBadge;
-

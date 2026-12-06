@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import PageHeader from '../../components/common/PageHeader';
+import StatCard from '../../components/common/StatCard';
+import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h } from '../../utils/dateUtils';
 import {
-  FaTachometerAlt,
   FaUsers,
   FaUserMd,
   FaHospital,
@@ -32,7 +35,7 @@ const AdminDashboard = () => {
         if (res.data.success) {
           setData(res.data.data);
         }
-      } catch (err) {
+      } catch {
         setError('Failed to fetch clinic analytics.');
       } finally {
         setLoading(false);
@@ -43,11 +46,7 @@ const AdminDashboard = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-        Loading clinic management dashboard...
-      </div>
-    );
+    return <LoadingState message="Loading clinic overview..." />;
   }
 
   const stats = data?.stats || {};
@@ -55,184 +54,69 @@ const AdminDashboard = () => {
 
   return (
     <div>
-      {/* Banner */}
-      <div style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '16px',
-        padding: '2rem',
-        border: '1px solid #e2e8f0',
-        marginBottom: '2rem',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '1.5rem',
-      }}>
-        <div>
-          <span style={{ fontSize: '0.8125rem', color: '#0d9488', fontWeight: '700', textTransform: 'uppercase' }}>
-            {isSuperAdmin ? 'Administrator Executive Portal' : 'Receptionist Operations Console'}
-          </span>
-          <h1 style={{ fontSize: '1.75rem', color: '#0f172a', margin: '2px 0 6px' }}>
-            CarePulse Clinic Overview
-          </h1>
-          <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-            Live status of consultations, medical departments, attending doctors, and patient registrations
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <Link to="/admin/appointments" className="btn btn-primary">
-            <FaCalendarCheck />
-            <span>Manage Appointments</span>
-          </Link>
-          {isSuperAdmin && (
-            <Link to="/admin/doctors/new" className="btn btn-secondary">
-              <FaPlus />
-              <span>Add Doctor</span>
+      <PageHeader
+        eyebrow={isSuperAdmin ? 'Administrator Portal' : 'Receptionist Console'}
+        title="CarePulse Clinic Overview"
+        subtitle="Real-time clinic activity across appointments, physicians, specialties, and patient registrations."
+        actions={
+          <>
+            <Link to="/admin/appointments" className="btn btn-primary">
+              <FaCalendarCheck aria-hidden="true" />
+              <span>Manage Appointments</span>
             </Link>
-          )}
+            {isSuperAdmin && (
+              <Link to="/admin/doctors/new" className="btn btn-secondary">
+                <FaPlus aria-hidden="true" />
+                <span>Add Doctor</span>
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          <span>{error}</span>
         </div>
+      )}
+
+      {/* Clinic Capacity Stats */}
+      <div className="grid-4" style={{ marginBottom: '1.25rem' }}>
+        <StatCard icon={<FaUsers size={20} />} value={stats.totalPatients || 0} label="Registered Patients" tone="teal" />
+        <StatCard icon={<FaUserMd size={20} />} value={stats.totalDoctors || 0} label="Active Physicians" tone="sky" />
+        <StatCard icon={<FaHospital size={20} />} value={stats.totalDepartments || 0} label="Active Departments" tone="amber" />
+        <StatCard icon={<FaCalendarCheck size={20} />} value={stats.totalAppointments || 0} label="Total Appointments" tone="slate" />
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-
-      {/* Main Metric Cards */}
-      <div className="grid-4" style={{ marginBottom: '1.5rem' }}>
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#f0fdfa',
-            color: '#0d9488',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaUsers size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.totalPatients || 0}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Registered Patients</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#e0f2fe',
-            color: '#0284c7',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaUserMd size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.totalDoctors || 0}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Active Physicians</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#fef3c7',
-            color: '#b45309',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaHospital size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.totalDepartments || 0}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Clinical Specialties</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            backgroundColor: '#f1f5f9',
-            color: '#334155',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <FaCalendarCheck size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0f172a' }}>{stats.totalAppointments || 0}</div>
-            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Total Bookings</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Appointment Flow Cards */}
-      <div className="grid-4" style={{ marginBottom: '2rem' }}>
-        <div className="card" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8125rem', color: '#64748b', fontWeight: '500' }}>Today's Visits</span>
-            <FaCalendarDay color="#0d9488" />
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#0f172a', marginTop: '0.5rem' }}>
-            {stats.todayAppointments || 0}
-          </div>
-        </div>
-
-        <div className="card" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8125rem', color: '#64748b', fontWeight: '500' }}>Upcoming Active</span>
-            <FaClock color="#0284c7" />
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#0f172a', marginTop: '0.5rem' }}>
-            {stats.upcomingAppointments || 0}
-          </div>
-        </div>
-
-        <div className="card" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8125rem', color: '#64748b', fontWeight: '500' }}>Completed</span>
-            <FaCheckCircle color="#16a34a" />
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#0f172a', marginTop: '0.5rem' }}>
-            {stats.completedAppointments || 0}
-          </div>
-        </div>
-
-        <div className="card" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8125rem', color: '#64748b', fontWeight: '500' }}>Cancelled</span>
-            <FaTimesCircle color="#dc2626" />
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#0f172a', marginTop: '0.5rem' }}>
-            {stats.cancelledAppointments || 0}
-          </div>
-        </div>
+      {/* Appointment Status Breakdown */}
+      <div className="grid-4" style={{ marginBottom: '1.75rem' }}>
+        <StatCard icon={<FaCalendarDay size={20} />} value={stats.todayAppointments || 0} label="Today's Visits" tone="teal" />
+        <StatCard icon={<FaClock size={20} />} value={stats.upcomingAppointments || 0} label="Upcoming Active" tone="sky" />
+        <StatCard icon={<FaCheckCircle size={20} />} value={stats.completedAppointments || 0} label="Completed" tone="green" />
+        <StatCard icon={<FaTimesCircle size={20} />} value={stats.cancelledAppointments || 0} label="Cancelled" tone="red" />
       </div>
 
       {/* Recent Clinic Activity */}
       <div className="card">
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '1.25rem',
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            marginBottom: '1.25rem',
+          }}
+        >
           <div>
-            <h3 style={{ fontSize: '1.25rem' }}>Recent Booking Activity</h3>
-            <p style={{ fontSize: '0.8125rem', color: '#64748b' }}>Latest outpatient appointment requests and status changes</p>
+            <h2 style={{ fontSize: '1.1875rem' }}>Recent Booking Activity</h2>
+            <p style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+              Latest outpatient appointment requests and status updates
+            </p>
           </div>
           <Link to="/admin/appointments" className="btn btn-outline btn-sm">
-            <span>View All ({stats.totalAppointments})</span>
-            <FaArrowRight size={10} />
+            <span>View All ({stats.totalAppointments || 0})</span>
+            <FaArrowRight size={10} aria-hidden="true" />
           </Link>
         </div>
 
@@ -256,12 +140,12 @@ const AdminDashboard = () => {
                   <td>{apt.patientId?.name || 'Patient'}</td>
                   <td>{apt.doctorId?.userId?.name || 'Doctor'}</td>
                   <td>
-                    <span style={{ color: '#0d9488', fontWeight: '500' }}>
+                    <span style={{ color: '#0f766e', fontWeight: '500' }}>
                       {apt.departmentId?.name || '-'}
                     </span>
                   </td>
-                  <td>{apt.appointmentDate}</td>
-                  <td>{apt.startTime}</td>
+                  <td>{formatReadableDate(apt.appointmentDate)}</td>
+                  <td>{formatTime12h(apt.startTime)}</td>
                   <td><StatusBadge status={apt.status} /></td>
                 </tr>
               ))}
@@ -274,4 +158,3 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
-

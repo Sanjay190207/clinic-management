@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   FaHeartbeat,
@@ -16,8 +16,8 @@ const Navbar = () => {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
+    navigate('/login', { replace: true });
     await logout();
-    navigate('/login');
   };
 
   const getDashboardLink = () => {
@@ -28,101 +28,152 @@ const Navbar = () => {
     return '/';
   };
 
+  const navLinkStyle = ({ isActive }) => ({
+    fontWeight: isActive ? '600' : '500',
+    color: isActive ? '#0f766e' : '#334155',
+    borderBottom: isActive ? '2px solid #0d9488' : '2px solid transparent',
+    padding: '0.25rem 0',
+  });
+
   return (
-    <header style={{
-      backgroundColor: '#ffffff',
-      borderBottom: '1px solid #e2e8f0',
-      position: 'sticky',
-      top: 0,
-      zIndex: 100,
-      boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-    }}>
-      <div className="container" style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        height: '72px',
-      }}>
-        {/* Logo */}
-        <Link to="/" style={{
+    <header
+      style={{
+        backgroundColor: '#ffffff',
+        borderBottom: '1px solid #e2e8f0',
+        position: 'sticky',
+        top: 0,
+        zIndex: 200,
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+      }}
+    >
+      <div
+        className="container"
+        style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.625rem',
-          textDecoration: 'none',
-          color: '#0f766e',
-        }}>
-          <div style={{
-            background: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)',
-            color: '#ffffff',
-            width: '42px',
-            height: '42px',
-            borderRadius: '10px',
+          justifyContent: 'space-between',
+          height: '72px',
+        }}
+      >
+        {/* Brand Logo */}
+        <Link
+          to="/"
+          style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 10px rgba(13, 148, 136, 0.25)',
-          }}>
-            <FaHeartbeat size={22} />
+            gap: '0.625rem',
+            textDecoration: 'none',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#0d9488',
+              color: '#ffffff',
+              width: '40px',
+              height: '40px',
+              borderRadius: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            aria-hidden="true"
+          >
+            <FaHeartbeat size={20} />
           </div>
           <div>
-            <span style={{ fontSize: '1.25rem', fontWeight: '700', letterSpacing: '-0.02em', color: '#0f172a' }}>
+            <span
+              style={{
+                fontFamily: 'var(--font-heading)',
+                fontSize: '1.25rem',
+                fontWeight: '700',
+                letterSpacing: '-0.02em',
+                color: '#0f172a',
+              }}
+            >
               CarePulse
             </span>
-            <span style={{ fontSize: '0.75rem', display: 'block', color: '#0d9488', fontWeight: '600', marginTop: '-4px' }}>
-              CLINIC & HEALTHCARE
+            <span
+              style={{
+                fontSize: '0.6875rem',
+                display: 'block',
+                color: '#0f766e',
+                fontWeight: '700',
+                letterSpacing: '0.06em',
+                marginTop: '-3px',
+              }}
+            >
+              CLINIC &amp; HEALTHCARE
             </span>
           </div>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '2rem',
-        }} className="desktop-nav">
-          <Link to="/" style={{ fontWeight: '500', color: '#334155' }}>Home</Link>
-          <Link to="/about" style={{ fontWeight: '500', color: '#334155' }}>About Us</Link>
-          <Link to="/services" style={{ fontWeight: '500', color: '#334155' }}>Services</Link>
-          <Link to="/doctors" style={{ fontWeight: '500', color: '#334155' }}>Doctors</Link>
+        <nav
+          aria-label="Primary navigation"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1.75rem',
+          }}
+          className="desktop-nav"
+        >
+          <NavLink to="/" end style={navLinkStyle}>
+            Home
+          </NavLink>
+          <NavLink to="/about" style={navLinkStyle}>
+            About Us
+          </NavLink>
+          <NavLink to="/services" style={navLinkStyle}>
+            Services
+          </NavLink>
+          <NavLink to="/doctors" style={navLinkStyle}>
+            Doctors
+          </NavLink>
         </nav>
 
         {/* Auth Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }} className="desktop-auth">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }} className="desktop-auth">
           {isAuthenticated ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <Link to={getDashboardLink()} className="btn btn-primary btn-sm">
-                <FaTachometerAlt />
+                <FaTachometerAlt aria-hidden="true" />
                 <span>Dashboard</span>
               </Link>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                background: '#f1f5f9',
-                padding: '0.375rem 0.75rem',
-                borderRadius: '8px',
-                fontSize: '0.875rem',
-                color: '#1e293b',
-              }}>
-                <FaUserCircle color="#0d9488" size={16} />
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  background: '#f1f5f9',
+                  border: '1px solid #e2e8f0',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '8px',
+                  fontSize: '0.875rem',
+                  color: '#1e293b',
+                }}
+              >
+                <FaUserCircle color="#0f766e" size={16} aria-hidden="true" />
                 <span style={{ fontWeight: '600' }}>{user.name.split(' ')[0]}</span>
-                <span style={{
-                  fontSize: '0.7rem',
-                  textTransform: 'uppercase',
-                  background: '#0d9488',
-                  color: '#ffffff',
-                  padding: '1px 6px',
-                  borderRadius: '4px',
-                  fontWeight: '700',
-                }}>
+                <span
+                  style={{
+                    fontSize: '0.6875rem',
+                    textTransform: 'uppercase',
+                    backgroundColor: '#0f766e',
+                    color: '#ffffff',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    fontWeight: '700',
+                  }}
+                >
                   {user.role}
                 </span>
               </div>
               <button
+                type="button"
                 onClick={handleLogout}
-                className="btn btn-secondary btn-sm"
+                className="btn btn-secondary btn-sm btn-icon"
                 title="Log out"
-                style={{ padding: '0.5rem' }}
+                aria-label="Log out"
               >
                 <FaSignOutAlt />
               </button>
@@ -133,7 +184,7 @@ const Navbar = () => {
                 Login
               </Link>
               <Link to="/register" className="btn btn-primary btn-sm">
-                Book Appointment
+                Register &amp; Book
               </Link>
             </div>
           )}
@@ -141,17 +192,24 @@ const Navbar = () => {
 
         {/* Mobile menu toggle */}
         <button
+          type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           style={{
-            background: 'none',
-            border: 'none',
-            fontSize: '1.25rem',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '8px',
+            width: '40px',
+            height: '40px',
+            fontSize: '1.125rem',
             color: '#334155',
             cursor: 'pointer',
             display: 'none',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
           className="mobile-toggle"
-          aria-label="Toggle navigation"
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <FaTimes /> : <FaBars />}
         </button>
@@ -159,34 +217,65 @@ const Navbar = () => {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '1rem 1.5rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem',
-        }}>
-          <Link to="/" onClick={() => setMobileMenuOpen(false)}>Home</Link>
-          <Link to="/about" onClick={() => setMobileMenuOpen(false)}>About Us</Link>
-          <Link to="/services" onClick={() => setMobileMenuOpen(false)}>Services</Link>
-          <Link to="/doctors" onClick={() => setMobileMenuOpen(false)}>Doctors</Link>
-          <hr style={{ border: 'none', borderTop: '1px solid #f1f5f9' }} />
+        <div
+          style={{
+            backgroundColor: '#ffffff',
+            borderBottom: '1px solid #e2e8f0',
+            padding: '1rem 1.5rem 1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.875rem',
+          }}
+        >
+          <NavLink to="/" end onClick={() => setMobileMenuOpen(false)} style={{ fontWeight: '500', color: '#0f172a' }}>
+            Home
+          </NavLink>
+          <NavLink to="/about" onClick={() => setMobileMenuOpen(false)} style={{ fontWeight: '500', color: '#0f172a' }}>
+            About Us
+          </NavLink>
+          <NavLink to="/services" onClick={() => setMobileMenuOpen(false)} style={{ fontWeight: '500', color: '#0f172a' }}>
+            Services
+          </NavLink>
+          <NavLink to="/doctors" onClick={() => setMobileMenuOpen(false)} style={{ fontWeight: '500', color: '#0f172a' }}>
+            Doctors
+          </NavLink>
+          <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0' }} />
           {isAuthenticated ? (
             <>
-              <Link to={getDashboardLink()} className="btn btn-primary" onClick={() => setMobileMenuOpen(false)}>
+              <Link
+                to={getDashboardLink()}
+                className="btn btn-primary"
+                onClick={() => setMobileMenuOpen(false)}
+              >
                 Go to Dashboard ({user.role})
               </Link>
-              <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="btn btn-secondary">
+              <button
+                type="button"
+                onClick={() => {
+                  handleLogout();
+                  setMobileMenuOpen(false);
+                }}
+                className="btn btn-secondary"
+              >
                 Logout
               </button>
             </>
           ) : (
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <Link to="/login" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setMobileMenuOpen(false)}>
+              <Link
+                to="/login"
+                className="btn btn-secondary"
+                style={{ flex: 1 }}
+                onClick={() => setMobileMenuOpen(false)}
+              >
                 Login
               </Link>
-              <Link to="/register" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setMobileMenuOpen(false)}>
+              <Link
+                to="/register"
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                onClick={() => setMobileMenuOpen(false)}
+              >
                 Register
               </Link>
             </div>
@@ -197,7 +286,7 @@ const Navbar = () => {
       <style>{`
         @media (max-width: 768px) {
           .desktop-nav, .desktop-auth { display: none !important; }
-          .mobile-toggle { display: block !important; }
+          .mobile-toggle { display: inline-flex !important; }
         }
       `}</style>
     </header>
@@ -205,4 +294,3 @@ const Navbar = () => {
 };
 
 export default Navbar;
-

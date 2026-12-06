@@ -7,16 +7,22 @@ import {
   FaSignInAlt,
   FaEnvelope,
   FaLock,
+  FaEye,
+  FaEyeSlash,
   FaShieldAlt,
   FaUser,
   FaUserMd,
   FaUserTie,
   FaExclamationCircle,
+  FaChevronDown,
+  FaChevronUp,
 } from 'react-icons/fa';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showDemo, setShowDemo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -63,163 +69,182 @@ const Login = () => {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
 
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '3rem 1.5rem',
-        backgroundColor: '#f8fafc',
-      }}>
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '3rem 1.5rem',
+          backgroundColor: '#f8fafc',
+        }}
+      >
         <div style={{ width: '100%', maxWidth: '460px' }}>
-          <div className="card" style={{ padding: '2.5rem 2rem' }}>
-            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <div style={{
-                width: '52px',
-                height: '52px',
-                borderRadius: '12px',
-                backgroundColor: '#f0fdfa',
-                color: '#0d9488',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1rem',
-              }}>
-                <FaSignInAlt size={24} />
+          <div className="card" style={{ padding: '2.25rem 2rem' }}>
+            <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+              <div
+                style={{
+                  width: '52px',
+                  height: '52px',
+                  borderRadius: '12px',
+                  backgroundColor: '#f0fdfa',
+                  border: '1px solid #ccfbf1',
+                  color: '#0d9488',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '1rem',
+                }}
+                aria-hidden="true"
+              >
+                <FaSignInAlt size={22} />
               </div>
-              <h2 style={{ fontSize: '1.75rem', color: '#0f172a', marginBottom: '0.5rem' }}>Account Login</h2>
+              <h1 style={{ fontSize: '1.625rem', color: '#0f172a', marginBottom: '0.4rem' }}>Sign In to CarePulse</h1>
               <p style={{ color: '#64748b', fontSize: '0.875rem' }}>
-                Sign in to manage appointments, schedules, and clinical records
+                Access your patient, physician, or clinic staff portal
               </p>
             </div>
 
             {error && (
-              <div className="alert alert-danger" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-                <FaExclamationCircle size={16} />
+              <div className="alert alert-danger" role="alert">
+                <FaExclamationCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label className="form-label">Email Address</label>
-                <div style={{ position: 'relative' }}>
+                <label htmlFor="login-email" className="form-label">Email Address</label>
+                <div className="input-with-icon">
+                  <FaEnvelope className="input-icon-left" aria-hidden="true" />
                   <input
+                    id="login-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
                     required
+                    autoComplete="email"
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem' }}
                   />
-                  <FaEnvelope style={{
-                    position: 'absolute',
-                    left: '0.875rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#94a3b8',
-                  }} />
                 </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label">Password</label>
-                <div style={{ position: 'relative' }}>
+                <label htmlFor="login-password" className="form-label">Password</label>
+                <div className="input-with-icon" style={{ position: 'relative' }}>
+                  <FaLock className="input-icon-left" aria-hidden="true" />
                   <input
-                    type="password"
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Enter your password"
                     required
+                    autoComplete="current-password"
                     className="form-input"
-                    style={{ paddingLeft: '2.5rem' }}
+                    style={{ paddingRight: '2.75rem' }}
                   />
-                  <FaLock style={{
-                    position: 'absolute',
-                    left: '0.875rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#94a3b8',
-                  }} />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: '0.625rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#64748b',
+                      cursor: 'pointer',
+                      padding: '0.25rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    {showPassword ? <FaEyeSlash size={16} /> : <FaEye size={16} />}
+                  </button>
                 </div>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="btn btn-primary"
-                style={{ width: '100%', marginTop: '0.5rem', padding: '0.75rem' }}
+                className="btn btn-primary btn-lg"
+                style={{ width: '100%', marginTop: '0.25rem' }}
               >
-                {loading ? 'Authenticating...' : 'Sign In'}
+                {loading ? 'Signing In...' : 'Sign In'}
               </button>
             </form>
 
-            <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: '#64748b' }}>
-              Don’t have an account?{' '}
-              <Link to="/register" style={{ fontWeight: '600', color: '#0d9488' }}>
-                Register as Patient
+            <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: '#475569' }}>
+              New patient?{' '}
+              <Link to="/register" style={{ fontWeight: '600', color: '#0f766e' }}>
+                Create a free account
               </Link>
             </div>
 
-            {/* Quick Demo Logins for Fast Evaluator Testing */}
-            <div style={{
-              marginTop: '2rem',
-              borderTop: '1px solid #e2e8f0',
-              paddingTop: '1.5rem',
-            }}>
-              <div style={{
-                fontSize: '0.75rem',
-                fontWeight: '700',
-                color: '#64748b',
-                textTransform: 'uppercase',
-                marginBottom: '0.75rem',
-                textAlign: 'center',
-              }}>
-                1-Click Demo Accounts (Fast Testing)
-              </div>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '0.5rem',
-              }}>
-                <button
-                  type="button"
-                  onClick={() => fillCredentials('admin@carepulse.com', 'Admin@123')}
-                  className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.75rem' }}
+            {/* Collapsible Demo Accounts Helper */}
+            <div style={{ marginTop: '1.5rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.125rem' }}>
+              <button
+                type="button"
+                onClick={() => setShowDemo(!showDemo)}
+                className="btn btn-secondary btn-sm"
+                style={{ width: '100%', justifyContent: 'space-between' }}
+                aria-expanded={showDemo}
+              >
+                <span>Demo Credentials (Local Testing)</span>
+                {showDemo ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
+              </button>
+
+              {showDemo && (
+                <div
+                  style={{
+                    marginTop: '0.875rem',
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.5rem',
+                  }}
                 >
-                  <FaShieldAlt color="#0d9488" />
-                  <span>Admin</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillCredentials('reception@carepulse.com', 'Reception@123')}
-                  className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.75rem' }}
-                >
-                  <FaUserTie color="#0d9488" />
-                  <span>Receptionist</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillCredentials('dr.sharma@carepulse.com', 'Doctor@123')}
-                  className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.75rem' }}
-                >
-                  <FaUserMd color="#0d9488" />
-                  <span>Dr. Sharma</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillCredentials('john.doe@example.com', 'Patient@123')}
-                  className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.75rem' }}
-                >
-                  <FaUser color="#0d9488" />
-                  <span>Patient John</span>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => fillCredentials('john.doe@example.com', 'Patient@123')}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.78rem' }}
+                  >
+                    <FaUser color="#0d9488" aria-hidden="true" />
+                    <span>Patient John</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fillCredentials('dr.sharma@carepulse.com', 'Doctor@123')}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.78rem' }}
+                  >
+                    <FaUserMd color="#0d9488" aria-hidden="true" />
+                    <span>Dr. Sharma</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fillCredentials('reception@carepulse.com', 'Reception@123')}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.78rem' }}
+                  >
+                    <FaUserTie color="#0d9488" aria-hidden="true" />
+                    <span>Receptionist</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fillCredentials('admin@carepulse.com', 'Admin@123')}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.78rem' }}
+                  >
+                    <FaShieldAlt color="#0d9488" aria-hidden="true" />
+                    <span>Admin</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -231,4 +256,3 @@ const Login = () => {
 };
 
 export default Login;
-

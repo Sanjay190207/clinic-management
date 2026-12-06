@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h } from '../../utils/dateUtils';
 import {
   FaCheckCircle,
-  FaCalendarCheck,
-  FaUserMd,
   FaPrint,
   FaArrowRight,
-  FaClock,
-  FaHospital,
+  FaCalendarCheck,
 } from 'react-icons/fa';
 
 const AppointmentConfirmation = () => {
@@ -25,8 +26,8 @@ const AppointmentConfirmation = () => {
         if (res.data.success) {
           setAppointment(res.data.appointment);
         }
-      } catch (err) {
-        setError('Failed to load appointment details.');
+      } catch {
+        setError('Unable to retrieve appointment confirmation details.');
       } finally {
         setLoading(false);
       }
@@ -35,126 +36,147 @@ const AppointmentConfirmation = () => {
   }, [id]);
 
   if (loading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '4rem 0' }}>
-        <p style={{ color: '#64748b' }}>Loading appointment confirmation...</p>
-      </div>
-    );
+    return <LoadingState message="Loading appointment confirmation..." />;
   }
 
   if (error || !appointment) {
     return (
-      <div className="card" style={{ maxWidth: '500px', margin: '2rem auto', textAlign: 'center', padding: '2.5rem' }}>
-        <h3 style={{ color: '#dc2626', marginBottom: '1rem' }}>Confirmation Not Found</h3>
-        <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>{error || 'Unable to retrieve booking details.'}</p>
-        <Link to="/patient/appointments" className="btn btn-primary">
-          Go to My Appointments
-        </Link>
-      </div>
+      <EmptyState
+        icon={<FaCalendarCheck size={24} />}
+        title="Confirmation Not Found"
+        description={error || 'The requested appointment record could not be loaded.'}
+        action={
+          <Link to="/patient/appointments" className="btn btn-primary">
+            Go to My Appointments
+          </Link>
+        }
+      />
     );
   }
 
   return (
-    <div style={{ maxWidth: '640px', margin: '0 auto' }}>
-      <div className="card" style={{ padding: '2.5rem 2rem', textAlign: 'center' }}>
-        <div style={{
-          width: '64px',
-          height: '64px',
-          borderRadius: '50%',
-          backgroundColor: '#dcfce7',
-          color: '#16a34a',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: '1.25rem',
-        }}>
-          <FaCheckCircle size={32} />
+    <div style={{ maxWidth: '680px', margin: '0 auto' }}>
+      <div className="no-print">
+        <PageHeader
+          eyebrow="Booking Confirmed"
+          title="Appointment Receipt"
+          subtitle="Keep this reference code handy for check-in at the CarePulse reception desk."
+        />
+      </div>
+
+      <div className="card" style={{ padding: '2.25rem 2rem', textAlign: 'center' }}>
+        <div
+          style={{
+            width: '60px',
+            height: '60px',
+            borderRadius: '50%',
+            backgroundColor: '#dcfce7',
+            color: '#15803d',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: '1rem',
+          }}
+          aria-hidden="true"
+        >
+          <FaCheckCircle size={30} />
         </div>
 
-        <h1 style={{ fontSize: '1.75rem', color: '#0f172a', marginBottom: '0.5rem' }}>
-          Appointment Confirmed!
-        </h1>
+        <h2 style={{ fontSize: '1.5rem', color: '#0f172a', marginBottom: '0.35rem' }}>
+          Your Visit Is Confirmed
+        </h2>
         <p style={{ color: '#64748b', fontSize: '0.9375rem', marginBottom: '1.5rem' }}>
-          Your appointment has been successfully scheduled with CarePulse Clinic.
+          Please arrive 10 minutes before your scheduled consultation time.
         </p>
 
         {/* Reference Highlight */}
-        <div style={{
-          backgroundColor: '#f0fdfa',
-          border: '1px solid #99f6e4',
-          borderRadius: '12px',
-          padding: '1.25rem',
-          marginBottom: '2rem',
-        }}>
-          <span style={{ fontSize: '0.75rem', color: '#0f766e', fontWeight: '700', textTransform: 'uppercase' }}>
-            Unique Appointment Reference
+        <div
+          style={{
+            backgroundColor: '#f0fdfa',
+            border: '1px solid #99f6e4',
+            borderRadius: '12px',
+            padding: '1.25rem',
+            marginBottom: '1.75rem',
+          }}
+        >
+          <span style={{ fontSize: '0.75rem', color: '#0f766e', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Appointment Reference Code
           </span>
-          <div style={{
-            fontSize: '1.625rem',
-            fontWeight: '800',
-            color: '#0f172a',
-            letterSpacing: '0.05em',
-            margin: '4px 0',
-          }}>
+          <div
+            style={{
+              fontSize: '1.625rem',
+              fontWeight: '800',
+              color: '#0f172a',
+              letterSpacing: '0.05em',
+              margin: '4px 0',
+            }}
+          >
             {appointment.appointmentReference}
           </div>
           <span style={{ fontSize: '0.8125rem', color: '#475569' }}>
-            Please present this reference number when checking in at reception.
+            Show this code when checking in at the clinic front desk.
           </span>
         </div>
 
         {/* Details List */}
-        <div style={{
-          textAlign: 'left',
-          backgroundColor: '#f8fafc',
-          borderRadius: '12px',
-          padding: '1.25rem',
-          border: '1px solid #e2e8f0',
-          marginBottom: '2rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.875rem',
-          fontSize: '0.9375rem',
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.625rem' }}>
-            <span style={{ color: '#64748b' }}>Physician:</span>
-            <strong style={{ color: '#0f172a' }}>{appointment.doctorId?.userId?.name}</strong>
+        <div
+          style={{
+            textAlign: 'left',
+            backgroundColor: '#f8fafc',
+            borderRadius: '12px',
+            padding: '1.25rem',
+            border: '1px solid #e2e8f0',
+            marginBottom: '1.75rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.8rem',
+            fontSize: '0.9375rem',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Physician</span>
+            <strong style={{ color: '#0f172a', textAlign: 'right' }}>{appointment.doctorId?.userId?.name}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.625rem' }}>
-            <span style={{ color: '#64748b' }}>Department:</span>
-            <span style={{ color: '#0d9488', fontWeight: '600' }}>{appointment.departmentId?.name}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Department</span>
+            <span style={{ color: '#0f766e', fontWeight: '600', textAlign: 'right' }}>{appointment.departmentId?.name}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.625rem' }}>
-            <span style={{ color: '#64748b' }}>Date & Time:</span>
-            <strong style={{ color: '#0f172a' }}>{appointment.appointmentDate} at {appointment.startTime} – {appointment.endTime}</strong>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Date &amp; Time</span>
+            <strong style={{ color: '#0f172a', textAlign: 'right' }}>
+              {formatReadableDate(appointment.appointmentDate)} &bull; {formatTime12h(appointment.startTime)} – {formatTime12h(appointment.endTime)}
+            </strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.625rem' }}>
-            <span style={{ color: '#64748b' }}>Patient:</span>
-            <span>{appointment.patientId?.name} ({appointment.patientId?.phone})</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Patient</span>
+            <span style={{ textAlign: 'right' }}>{appointment.patientId?.name} ({appointment.patientId?.phone})</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.625rem' }}>
-            <span style={{ color: '#64748b' }}>Reason:</span>
-            <span>{appointment.reasonForVisit || 'General Consultation'}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Consultation Fee</span>
+            <strong className="tabular-nums">${appointment.consultationFee}</strong>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Reason</span>
+            <span style={{ textAlign: 'right' }}>{appointment.reasonForVisit || 'General Consultation'}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: '#64748b' }}>Status:</span>
+            <span style={{ color: '#64748b' }}>Current Status</span>
             <StatusBadge status={appointment.status} />
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <div className="no-print" style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => window.print()}
             className="btn btn-secondary"
           >
-            <FaPrint />
-            <span>Print Confirmation</span>
+            <FaPrint aria-hidden="true" />
+            <span>Print Receipt</span>
           </button>
           <Link to="/patient/appointments" className="btn btn-primary">
             <span>View My Appointments</span>
-            <FaArrowRight size={12} />
+            <FaArrowRight size={12} aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -163,4 +185,3 @@ const AppointmentConfirmation = () => {
 };
 
 export default AppointmentConfirmation;
-

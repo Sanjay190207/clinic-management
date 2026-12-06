@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingState from '../../components/common/LoadingState';
+import EmptyState from '../../components/common/EmptyState';
+import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';
+import { formatReadableDate, formatTime12h } from '../../utils/dateUtils';
 import {
   FaHistory,
   FaSearch,
   FaFilter,
-  FaCalendarAlt,
   FaNotesMedical,
 } from 'react-icons/fa';
 
@@ -16,13 +20,12 @@ const AppointmentHistory = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  // Selected appointment for viewing doctor notes
   const [selectedNotesApt, setSelectedNotesApt] = useState(null);
 
   useEffect(() => {
     const fetchHistory = async () => {
       setLoading(true);
+      setError('');
       try {
         const params = new URLSearchParams();
         if (statusFilter) params.append('status', statusFilter);
@@ -31,8 +34,8 @@ const AppointmentHistory = () => {
         if (res.data.success) {
           setAppointments(res.data.appointments);
         }
-      } catch (err) {
-        setError('Failed to fetch appointment history.');
+      } catch {
+        setError('Failed to load appointment history.');
       } finally {
         setLoading(false);
       }
@@ -52,69 +55,72 @@ const AppointmentHistory = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', color: '#0f172a' }}>Appointment History</h1>
-        <p style={{ color: '#64748b', fontSize: '0.9375rem' }}>
-          Comprehensive record of all past, completed, and cancelled clinical consultations
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Medical Visits"
+        title="Appointment History"
+        subtitle="Review all completed, cancelled, and upcoming clinic bookings along with physician notes."
+      />
+
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          <span>{error}</span>
+        </div>
+      )}
 
       {/* Filter and Search Bar */}
-      <div className="card" style={{ marginBottom: '2rem', padding: '1.25rem' }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '1rem',
-          alignItems: 'center',
-        }}>
-          {/* Search */}
-          <div style={{ position: 'relative' }}>
-            <input
-              type="text"
-              placeholder="Search reference, physician..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="form-input"
-              style={{ paddingLeft: '2.5rem' }}
-            />
-            <FaSearch style={{
-              position: 'absolute',
-              left: '0.875rem',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#94a3b8',
-            }} />
+      <div className="card" style={{ marginBottom: '1.5rem', padding: '1.25rem' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '1rem',
+            alignItems: 'end',
+          }}
+        >
+          <div>
+            <label htmlFor="history-search" className="form-label">Search History</label>
+            <div className="input-with-icon">
+              <FaSearch className="input-icon-left" aria-hidden="true" />
+              <input
+                id="history-search"
+                type="text"
+                placeholder="Reference, doctor, or department..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="form-input"
+              />
+            </div>
           </div>
 
-          {/* Status Filter */}
-          <div style={{ position: 'relative' }}>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="form-select"
-              style={{ paddingLeft: '2.5rem' }}
-            >
-              <option value="">All Appointment Statuses</option>
-              <option value="Completed">Completed</option>
-              <option value="Checked In">Checked In</option>
-              <option value="Booked">Booked</option>
-              <option value="Cancelled">Cancelled</option>
-              <option value="No Show">No Show</option>
-            </select>
-            <FaFilter style={{
-              position: 'absolute',
-              left: '0.875rem',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#94a3b8',
-            }} />
+          <div>
+            <label htmlFor="history-status" className="form-label">Filter by Status</label>
+            <div className="input-with-icon">
+              <FaFilter className="input-icon-left" aria-hidden="true" />
+              <select
+                id="history-status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="form-select"
+              >
+                <option value="">All Appointment Statuses</option>
+                <option value="Completed">Completed</option>
+                <option value="Checked In">Checked In</option>
+                <option value="Booked">Booked</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="No Show">No Show</option>
+              </select>
+            </div>
           </div>
 
           {(statusFilter || searchTerm) && (
             <div>
               <button
-                onClick={() => { setStatusFilter(''); setSearchTerm(''); }}
-                className="btn btn-secondary btn-sm"
+                type="button"
+                onClick={() => {
+                  setStatusFilter('');
+                  setSearchTerm('');
+                }}
+                className="btn btn-secondary"
               >
                 Reset Filters
               </button>
@@ -124,20 +130,18 @@ const AppointmentHistory = () => {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem 0', color: '#64748b' }}>
-          Loading appointment records...
-        </div>
+        <LoadingState message="Loading appointment history..." />
       ) : filteredAppointments.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '3.5rem 1.5rem' }}>
-          <FaHistory size={40} color="#94a3b8" style={{ marginBottom: '1rem' }} />
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>No Records Found</h3>
-          <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>
-            No appointments match your search or filter parameters.
-          </p>
-          <Link to="/patient/doctors" className="btn btn-primary">
-            Browse Doctors
-          </Link>
-        </div>
+        <EmptyState
+          icon={<FaHistory size={24} />}
+          title="No Matching Appointments"
+          description="No appointments matched your current search or status selection."
+          action={
+            <Link to="/patient/doctors" className="btn btn-primary">
+              Browse Doctors
+            </Link>
+          }
+        />
       ) : (
         <div className="card">
           <div className="table-responsive">
@@ -158,17 +162,21 @@ const AppointmentHistory = () => {
                 {filteredAppointments.map((apt) => (
                   <tr key={apt._id}>
                     <td style={{ fontWeight: '700', color: '#0f172a' }}>
-                      {apt.appointmentReference}
+                      <Link to={`/patient/confirmation/${apt._id}`} style={{ color: '#0f766e' }}>
+                        {apt.appointmentReference}
+                      </Link>
                     </td>
                     <td>{apt.doctorId?.userId?.name || 'Doctor'}</td>
                     <td>
-                      <span style={{ color: '#0d9488', fontWeight: '500' }}>
+                      <span style={{ color: '#0f766e', fontWeight: '500' }}>
                         {apt.departmentId?.name || apt.doctorId?.departmentId?.name}
                       </span>
                     </td>
-                    <td>{apt.appointmentDate}</td>
-                    <td>{apt.startTime} – {apt.endTime}</td>
-                    <td>${apt.consultationFee}</td>
+                    <td>{formatReadableDate(apt.appointmentDate)}</td>
+                    <td>
+                      {formatTime12h(apt.startTime)} – {formatTime12h(apt.endTime)}
+                    </td>
+                    <td className="tabular-nums">${apt.consultationFee}</td>
                     <td><StatusBadge status={apt.status} /></td>
                     <td>
                       {apt.notes ? (
@@ -176,9 +184,8 @@ const AppointmentHistory = () => {
                           type="button"
                           onClick={() => setSelectedNotesApt(apt)}
                           className="btn btn-outline btn-sm"
-                          style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
                         >
-                          <FaNotesMedical />
+                          <FaNotesMedical aria-hidden="true" />
                           <span>View Notes</span>
                         </button>
                       ) : (
@@ -194,35 +201,44 @@ const AppointmentHistory = () => {
       )}
 
       {/* Doctor Notes Modal Dialog */}
-      {selectedNotesApt && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <FaNotesMedical color="#0d9488" />
-              <span>Physician Consultation Notes</span>
-            </h3>
-            <div style={{
-              backgroundColor: '#f8fafc',
-              padding: '1rem',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              marginBottom: '1.25rem',
-              fontSize: '0.875rem',
-            }}>
-              <div><strong>Physician:</strong> {selectedNotesApt.doctorId?.userId?.name}</div>
-              <div><strong>Visit Date:</strong> {selectedNotesApt.appointmentDate} at {selectedNotesApt.startTime}</div>
+      <Modal
+        isOpen={Boolean(selectedNotesApt)}
+        onClose={() => setSelectedNotesApt(null)}
+        title="Physician Consultation Notes"
+        subtitle={
+          selectedNotesApt
+            ? `${selectedNotesApt.doctorId?.userId?.name} • ${formatReadableDate(selectedNotesApt.appointmentDate)}`
+            : ''
+        }
+      >
+        {selectedNotesApt && (
+          <>
+            <div
+              style={{
+                backgroundColor: '#f8fafc',
+                padding: '0.875rem 1rem',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                marginBottom: '1rem',
+                fontSize: '0.875rem',
+                color: '#334155',
+              }}
+            >
               <div><strong>Reference:</strong> {selectedNotesApt.appointmentReference}</div>
+              <div><strong>Visit Time:</strong> {formatTime12h(selectedNotesApt.startTime)}</div>
             </div>
-            <div style={{
-              backgroundColor: '#ffffff',
-              padding: '1.25rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontSize: '0.9375rem',
-              color: '#334155',
-              lineHeight: '1.6',
-              marginBottom: '1.5rem',
-            }}>
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                padding: '1.125rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.9375rem',
+                color: '#0f172a',
+                lineHeight: '1.65',
+                marginBottom: '1.25rem',
+              }}
+            >
               {selectedNotesApt.notes}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -234,12 +250,11 @@ const AppointmentHistory = () => {
                 Close
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 };
 
 export default AppointmentHistory;
-
